@@ -10,15 +10,11 @@ workflows:
           if [ ! -d "android" ]; then
             flutter create --platforms=android --org com.ikanos --project-name mep_toolbox .
           fi
-      - name: Bump compileSdk for plugin compatibility
+      - name: Bump compileSdk globally for plugin compatibility
         script: |
-          APP_GRADLE=android/app/build.gradle.kts
-          if [ ! -f "$APP_GRADLE" ]; then
-            APP_GRADLE=android/app/build.gradle
-          fi
-          sed -i 's/flutter\.compileSdkVersion/35/' "$APP_GRADLE"
-          echo "Patched $APP_GRADLE:"
-          grep -i compileSdk "$APP_GRADLE"
+          echo "flutter.compileSdkVersion=35" >> android/local.properties
+          echo "Patched local.properties:"
+          cat android/local.properties
       - name: Get Flutter packages
         script: flutter pub get
       - name: Build APK (release)
