@@ -1,0 +1,103 @@
+import 'package:flutter/material.dart';
+import '../utils/calculators.dart';
+import '../widgets/result_card.dart';
+import '../widgets/save_dialog.dart';
+
+class PlumbingSizingScreen extends StatefulWidget {
+  const PlumbingSizingScreen({super.key});
+
+  @override
+  State<PlumbingSizingScreen> createState() => _PlumbingSizingScreenState();
+}
+
+class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
+  String _fixtureType = 'sink';
+  final _qtyCtrl = TextEditingController();
+  String _material = 'PVC';
+
+  Map<String, String>? _result;
+
+  void _calculate() {
+    final qty = int.tryParse(_qtyCtrl.text) ?? 0;
+    setState(() {
+      _result = Calculators.plumbingSizing(
+        fixtureType: _fixtureType,
+        quantity: qty,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Plumbing Sizing Tool')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DropdownButtonFormField<String>(
+              value: _fixtureType,
+              decoration: const InputDecoration(labelText: 'Fixture Type'),
+              items: const [
+                DropdownMenuItem(value: 'sink', child: Text('Sink')),
+                DropdownMenuItem(value: 'wc', child: Text('WC (Toilet)')),
+                DropdownMenuItem(value: 'shower', child: Text('Shower')),
+                DropdownMenuItem(value: 'basin', child: Text('Basin')),
+              ],
+              onChanged: (v) => setState(() => _fixtureType = v ?? 'sink'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _qtyCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Quantity'),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: _material,
+              decoration: const InputDecoration(labelText: 'Pipe Material'),
+              items: const [
+                DropdownMenuItem(value: 'PVC', child: Text('PVC')),
+                DropdownMenuItem(value: 'PPR', child: Text('PPR')),
+                DropdownMenuItem(value: 'Copper', child: Text('Copper')),
+              ],
+              onChanged: (v) => setState(() => _material = v ?? 'PVC'),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton.icon(
+              onPressed: _calculate,
+              icon: const Icon(Icons.calculate),
+              label: const Text('Calculate'),
+            ),
+            if (_result != null) ...[
+              const SizedBox(height: 20),
+              ResultCard(
+                title: 'Plumbing Sizing Result',
+                rows: [
+                  ResultRow('Recommended Pipe Diameter', _result!['pipeDiameter']!),
+                ],
+                note: _result!['flowEstimate'],
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => showSaveCalculationDialog(
+                  context,
+                  calcType: 'plumbing',
+                  inputData: {
+                    'fixtureType': _fixtureType,
+                    'quantity': _qtyCtrl.text,
+                    'material': _material,
+                  },
+                  outputData: _result!,
+                ),
+                icon: const Icon(Icons.save_outlined),
+                label: const Text('Save to Project'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

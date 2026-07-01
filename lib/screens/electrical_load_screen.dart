@@ -1,0 +1,140 @@
+import 'package:flutter/material.dart';
+import '../utils/calculators.dart';
+import '../widgets/result_card.dart';
+import '../widgets/save_dialog.dart';
+
+class ElectricalLoadScreen extends StatefulWidget {
+  const ElectricalLoadScreen({super.key});
+
+  @override
+  State<ElectricalLoadScreen> createState() => _ElectricalLoadScreenState();
+}
+
+class _ElectricalLoadScreenState extends State<ElectricalLoadScreen> {
+  final _lightingCtrl = TextEditingController();
+  final _socketCtrl = TextEditingController();
+  final _acCtrl = TextEditingController();
+  final _heaterCtrl = TextEditingController();
+  final _otherCtrl = TextEditingController();
+  int _voltage = 230;
+
+  ElectricalLoadResult? _result;
+
+  void _calculate() {
+    final lighting = double.tryParse(_lightingCtrl.text) ?? 0;
+    final sockets = int.tryParse(_socketCtrl.text) ?? 0;
+    final ac = double.tryParse(_acCtrl.text) ?? 0;
+    final heater = double.tryParse(_heaterCtrl.text) ?? 0;
+    final other = double.tryParse(_otherCtrl.text) ?? 0;
+
+    setState(() {
+      _result = Calculators.electricalLoad(
+        lightingW: lighting,
+        socketCount: sockets,
+        acLoadKw: ac,
+        waterHeaterKw: heater,
+        otherLoadKw: other,
+        voltage: _voltage,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Electrical Load Calculator')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _lightingCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Lighting load (W)'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _socketCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Socket outlet count'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _acCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Air conditioning load (kW)'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _heaterCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Water heater load (kW)'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _otherCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Other loads (kW)'),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
+              value: _voltage,
+              decoration: const InputDecoration(labelText: 'Voltage'),
+              items: const [
+                DropdownMenuItem(value: 230, child: Text('230V (Single-Phase)')),
+                DropdownMenuItem(value: 400, child: Text('400V (Three-Phase)')),
+              ],
+              onChanged: (v) => setState(() => _voltage = v ?? 230),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton.icon(
+              onPressed: _calculate,
+              icon: const Icon(Icons.calculate),
+              label: const Text('Calculate'),
+            ),
+            if (_result != null) ...[
+              const SizedBox(height: 20),
+              ResultCard(
+                title: 'Load Summary',
+                rows: [
+                  ResultRow('Total Load', '${_result!.totalLoadKw.toStringAsFixed(2)} kW'),
+                  ResultRow('Apparent Power', '${_result!.totalLoadKva.toStringAsFixed(2)} kVA'),
+                  ResultRow('Current', '${_result!.currentAmps.toStringAsFixed(1)} A'),
+                  ResultRow('Breaker Size', '${_result!.breakerSizeAmps.toStringAsFixed(0)} A'),
+                  ResultRow('Cable Size', _result!.cableSize),
+                ],
+                note: _result!.phaseRecommendation,
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => showSaveCalculationDialog(
+                  context,
+                  calcType: 'electrical',
+                  inputData: {
+                    'lightingW': _lightingCtrl.text,
+                    'sockets': _socketCtrl.text,
+                    'acKw': _acCtrl.text,
+                    'heaterKw': _heaterCtrl.text,
+                    'otherKw': _otherCtrl.text,
+                    'voltage': _voltage,
+                  },
+                  outputData: {
+                    'totalLoadKw': _result!.totalLoadKw,
+                    'totalLoadKva': _result!.totalLoadKva,
+                    'currentAmps': _result!.currentAmps,
+                    'breakerSizeAmps': _result!.breakerSizeAmps,
+                    'cableSize': _result!.cableSize,
+                    'phaseRecommendation': _result!.phaseRecommendation,
+                  },
+                ),
+                icon: const Icon(Icons.save_outlined),
+                label: const Text('Save to Project'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
