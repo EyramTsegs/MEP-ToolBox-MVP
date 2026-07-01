@@ -18,29 +18,29 @@ workflows:
           fi
           echo "Patching $ROOT_GRADLE"
           if [[ "$ROOT_GRADLE" == *.kts ]]; then
-            cat >> "$ROOT_GRADLE" << 'EOF'
-
-subprojects {
-    afterEvaluate {
-        extensions.findByType(com.android.build.gradle.BaseExtension::class.java)?.let {
-            it.compileSdkVersion(35)
-        }
-    }
-}
-EOF
+            {
+              echo ""
+              echo "subprojects {"
+              echo "    afterEvaluate {"
+              echo "        extensions.findByType(com.android.build.gradle.BaseExtension::class.java)?.let {"
+              echo "            it.compileSdkVersion(35)"
+              echo "        }"
+              echo "    }"
+              echo "}"
+            } >> "$ROOT_GRADLE"
           else
-            cat >> "$ROOT_GRADLE" << 'EOF'
-
-subprojects {
-    afterEvaluate { proj ->
-        if (proj.hasProperty('android')) {
-            proj.android {
-                compileSdkVersion 35
-            }
-        }
-    }
-}
-EOF
+            {
+              echo ""
+              echo "subprojects {"
+              echo "    afterEvaluate { proj ->"
+              echo "        if (proj.hasProperty('android')) {"
+              echo "            proj.android {"
+              echo "                compileSdkVersion 35"
+              echo "            }"
+              echo "        }"
+              echo "    }"
+              echo "}"
+            } >> "$ROOT_GRADLE"
           fi
           echo "----- Patched file tail -----"
           tail -15 "$ROOT_GRADLE"
