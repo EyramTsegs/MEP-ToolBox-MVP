@@ -52,20 +52,20 @@ class Calculators {
     final totalKw = totalW / 1000;
     validate(totalKw, 'total load', positive: true);
     final totalKva = totalKw / powerFactor;
+    validate(totalKva, 'apparent power');
 
     double current;
     String phase;
     if (voltage == 400) {
       // three-phase current: I = P / (sqrt(3) * V * pf)
       current = (totalKw * 1000) / (math.sqrt(3) * 400 * powerFactor);
-      phase = 'Three-Phase (400V) recommended';
+      phase = 'Balanced three-phase (400 V) calculation';
     } else {
       current = (totalKw * 1000) / (230 * powerFactor);
-      phase = totalKw > 10
-          ? 'Load exceeds typical single-phase capacity — consider Three-Phase'
-          : 'Single-Phase (230V) is sufficient';
+      phase = 'Single-phase (230 V) calculation; verify supply capacity';
     }
 
+    validate(current,'current');
     final breakerSize = current; // legacy field stores design current, not a breaker rating
     const cableSize = 'Requires verified ampacity';
 
@@ -77,27 +77,6 @@ class Calculators {
       cableSize: cableSize,
       phaseRecommendation: '$phase. Preliminary design current only; verify breaker, cable, fault protection and demand separately.',
     );
-  }
-
-  /// Lookup table used both by Electrical Load Calculator and Cable Sizing Tool
-  static String cableSizeFromAmps(double amps) {
-    if (amps <= 16) return '2.5 mm²';
-    if (amps <= 25) return '4 mm²';
-    if (amps <= 32) return '6 mm²';
-    if (amps <= 40) return '10 mm²';
-    if (amps <= 63) return '16 mm²';
-    return '25 mm² or higher — verify with derating tables';
-  }
-
-  /// One step up the standard cable size ladder (for long-distance runs)
-  static const List<String> _cableLadder = [
-    '2.5 mm²', '4 mm²', '6 mm²', '10 mm²', '16 mm²', '25 mm²', '35 mm²'
-  ];
-
-  static String upgradeCableSize(String current) {
-    final idx = _cableLadder.indexOf(current);
-    if (idx == -1 || idx == _cableLadder.length - 1) return current;
-    return _cableLadder[idx + 1];
   }
 
   /// Resistive voltage-drop screening for an entered trial conductor.
@@ -116,6 +95,7 @@ class Calculators {
     final rho = metal == 'copper' ? 0.01724 : 0.0282;
     final drop = (voltage == 400 ? math.sqrt(3) : 2) * amps * rho * distanceMeters / areaMm2;
     final percent = 100 * drop / voltage;
+    validate(drop,'voltage drop'); validate(percent,'drop percentage');
     return {
       'cableSize': '$areaMm2 mm² (trial only)',
       'voltageDrop': '${drop.toStringAsFixed(2)} V',
@@ -140,9 +120,12 @@ class Calculators {
     }
     if (utilisationFactor > 1 || maintenanceFactor > 1) throw ArgumentError('Factors must be at most 1');
     final fittingsExact = (luxLevel * areaSqm) / (lumensPerFitting * utilisationFactor * maintenanceFactor);
+    validate(fittingsExact,'fitting count',positive:true);
+    if(fittingsExact>1000000)throw ArgumentError('Fitting count out of supported range');
     final fittingsRequired = fittingsExact.ceil();
     // Assume ~18W LED fitting producing ~3000 lumens as a default reference
     final estimatedWattage = fittingsRequired * wattsPerFitting;
+    validate(estimatedWattage,'lighting power');
 
     // simple spacing recommendation: sqrt(area / fittings) gives approx grid spacing
     final spacing = fittingsRequired > 0
@@ -212,6 +195,8 @@ class Calculators {
     }
     baseBtu *= equipmentFactor;
 
+    validate(baseBtu,'estimated cooling load',positive:true);
+    if(baseBtu>36000000000)throw ArgumentError('Cooling load out of supported range');
     final coolingKw = baseBtu / 3412.14;
 
     final standardSizes = [9000, 12000, 18000, 24000, 36000];

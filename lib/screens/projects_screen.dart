@@ -8,12 +8,13 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../models/models.dart';
 import '../services/storage_service.dart';
+import '../services/report_theme.dart';
 
 String _area(CalculationRecord c)=>[c.building,c.floor,c.room].where((s)=>s.isNotEmpty).join(' / ');
 String _pretty(String raw){
  try{return const JsonEncoder.withIndent('  ').convert(jsonDecode(raw));}catch(_){return raw;}
 }
-String _pdf(String s)=>s.replaceAll('GH₵','GHS').replaceAll('²','2').replaceAll('³','3').replaceAll('–','-').replaceAll('—','-').replaceAll(RegExp(r'[^\x20-\x7E\n]'),'?');
+String _pdf(String s)=>ReportTheme.text(s);
 
 class ProjectsScreen extends StatefulWidget{
  const ProjectsScreen({super.key});
@@ -122,12 +123,13 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen>{
   setState(()=>_busy=true);
   try{
    final profile=await StorageService.instance.getCompany(), p=widget.project;
-   final doc=pw.Document();
+   final doc=pw.Document(theme:await ReportTheme.load());
    doc.addPage(pw.MultiPage(pageFormat:PdfPageFormat.a4,
     footer:(ctx)=>pw.Align(alignment:pw.Alignment.centerRight,child:pw.Text('Page ${ctx.pageNumber}')),
     build:(_)=>[
-     pw.Text(_pdf(profile['company']?.isNotEmpty==true?profile['company']!:'Ikanos MEP ToolBox'),style:pw.TextStyle(fontSize:20,fontWeight:pw.FontWeight.bold)),
-     pw.Text('Preliminary calculation report'),
+     ReportTheme.header(profile['company']?.isNotEmpty==true?profile['company']!:'Ikanos MEP ToolBox','Preliminary calculation report'),
+     pw.SizedBox(height:8),
+     if((profile['phone']??'').isNotEmpty||(profile['email']??'').isNotEmpty)pw.Text(_pdf([profile['phone']??'',profile['email']??''].where((v)=>v.isNotEmpty).join(' | '))),
      pw.Text(_pdf('Project: ${p.name}\nClient: ${p.client}\nLocation: ${p.location}\nReference: ${p.reference}\nPrepared by: ${profile['preparedBy']??''}')),
      pw.SizedBox(height:12),
      for(final c in _records)...[

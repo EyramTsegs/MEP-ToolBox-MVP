@@ -26,16 +26,16 @@ class ResultCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.check_circle, color: AppColors.accent, size: 20),
+                Icon(isWarning?Icons.warning_amber_rounded:Icons.calculate_outlined, color: AppColors.accent, size: 20),
                 const SizedBox(width: 8),
-                Text(
+                Expanded(child:Text(
                   title,
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
                   ),
-                ),
+                )),
               ],
             ),
             const Divider(color: Colors.white24, height: 24),

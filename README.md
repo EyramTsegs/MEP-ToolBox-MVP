@@ -1,52 +1,27 @@
-# MEP Toolbox
+# Ikanos MEP ToolBox
 
-Offline-first MEP (Mechanical, Electrical, Plumbing) field calculator for engineers.
-Rule-based, no AI, no login required.
+Offline-first Flutter mobile application for preliminary engineering calculations and cost estimates. Development branch: Android beta 0.9.0-beta.1.
 
-## What's included
+## Included
 
-- Electrical Load Calculator
-- Cable Sizing Tool
-- Lighting Design Tool
-- Plumbing Sizing Tool
-- Air Conditioning Calculator
-- BOQ Generator (PDF + CSV/Excel export)
-- Saved Projects (local SQLite storage — works fully offline)
+36 engineering tools across electrical, mechanical, plumbing, lighting, fire protection, site measurements and conversions; BOQ pricing in Ghana cedis; project workspaces, calculation reports, reusable prices, local backup and restore, PDF, CSV and native XLSX exports.
 
-## How to get an installable APK (from your phone, no laptop needed)
+No account or AI service is required. Engineering and fire outputs are preliminary screening only, not code-compliant designs or equipment approvals.
 
-### Step 1 — Upload this project to GitHub
-1. Create a new **empty** repository on GitHub (e.g. `mep-toolbox`) — don't add a README when creating it.
-2. Using the GitHub mobile app (or github.com in your browser): upload every file in this folder,
-   keeping the folder structure (`lib/`, `pubspec.yaml`, `codemagic.yaml`, etc.) exactly as-is.
-   - GitHub's "Add file → Upload files" supports dragging in whole folders on most mobile browsers.
+## Build Android beta
 
-### Step 2 — Connect to Codemagic
-1. Go to codemagic.io and sign up (free tier is enough for this).
-2. Add your GitHub repo as a new app.
-3. Codemagic will detect the `codemagic.yaml` file automatically — it defines a workflow called
-   **"MEP Toolbox - Android APK"**.
-4. Start a build using that workflow.
+Use Flutter 3.35.7 and Java 17. Run:
 
-### Step 3 — Download your APK
-- When the build finishes, Codemagic gives you a downloadable `.apk` file (under Artifacts).
-- Download it straight to your phone and install it (you may need to allow "install from unknown sources").
+```sh
+bash scripts/prepare_android.sh
+flutter pub get
+flutter analyze --no-fatal-infos --no-fatal-warnings
+flutter test
+flutter build apk --debug
+```
 
-## Notes on the Android folder
+The preparation script generates Android platform files if needed and obtains pinned upstream Noto Sans fonts for offline reports. Network access is needed at build time, not for core app usage.
 
-You won't see an `android/` folder in this project — that's intentional. The `codemagic.yaml`
-build script runs `flutter create --platforms=android .` automatically on first build to generate
-it, which is more reliable than hand-writing Gradle files. You don't need to do anything for this —
-it just works when Codemagic runs the build.
+For cloud builds select the development/v1.0 branch in Codemagic and run the android-apk workflow. The artifact is MEP-ToolBox-beta.apk. A debug-signed beta is for internal testing, not a commercial release. A release requires an independently controlled persistent signing key, signed AAB/APK, physical device checks, dependency verification and engineering review.
 
-## Data & offline behavior
-
-- All projects and calculations are stored locally on-device using SQLite (`sqflite`).
-- No backend, no account, no internet connection required to use the app.
-- The database schema conceptually mirrors Users / Projects / Calculations, but since this MVP has
-  no login, everything lives in local `projects` and `calculations` tables.
-
-## Formulas used (quick reference)
-
-These are simplified field rules of thumb — always verify against full design calculations and
-local code before construction. See `lib/utils/calculators.dart` for the exact logic.
+Backups are unencrypted JSON. Restore imports independent copies and does not overwrite existing records. Exported XLSX values are numeric snapshots, not live spreadsheet formulas.

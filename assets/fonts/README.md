@@ -1,0 +1,1 @@
+Build-time Noto Sans assets. Run bash scripts/prepare_android.sh before compiling. The script downloads the archived upstream fonts and OFL license at a fixed commit; the app embeds them and reports do not need network access. Not all world scripts or emoji are covered.

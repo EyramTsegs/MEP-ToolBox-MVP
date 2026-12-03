@@ -1,54 +1,22 @@
 workflows:
   android-apk:
-    name: MEP Toolbox - Android APK
-    max_build_duration: 30
+    name: Ikanos MEP ToolBox - Android beta
+    max_build_duration: 60
     environment:
-      flutter: stable
+      flutter: 3.35.7
+      java: 17
     scripts:
-      - name: Generate Android platform files (first build only)
-        script: |
-          if [ ! -d "android" ]; then
-            flutter create --platforms=android --org com.ikanos --project-name mep_toolbox .
-          fi
-      - name: Force compileSdk 35 across all modules (app + plugins)
-        script: |
-          ROOT_GRADLE=android/build.gradle.kts
-          if [ ! -f "$ROOT_GRADLE" ]; then
-            ROOT_GRADLE=android/build.gradle
-          fi
-          echo "Patching $ROOT_GRADLE"
-          if [[ "$ROOT_GRADLE" == *.kts ]]; then
-            {
-              echo ""
-              echo "subprojects {"
-              echo "    afterEvaluate {"
-              echo "        extensions.findByType(com.android.build.gradle.BaseExtension::class.java)?.let {"
-              echo "            it.compileSdkVersion(35)"
-              echo "        }"
-              echo "    }"
-              echo "}"
-            } >> "$ROOT_GRADLE"
-          else
-            {
-              echo ""
-              echo "subprojects {"
-              echo "    afterEvaluate { proj ->"
-              echo "        if (proj.hasProperty('android')) {"
-              echo "            proj.android {"
-              echo "                compileSdkVersion 35"
-              echo "            }"
-              echo "        }"
-              echo "    }"
-              echo "}"
-            } >> "$ROOT_GRADLE"
-          fi
-          echo "----- Patched file tail -----"
-          tail -15 "$ROOT_GRADLE"
-      - name: Get Flutter packages
+      - name: Prepare Android project and report assets
+        script: bash scripts/prepare_android.sh
+      - name: Resolve dependencies
         script: flutter pub get
-      - name: Run calculator tests
+      - name: Analyze code
+        script: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Run tests
         script: flutter test
-      - name: Build APK (release)
-        script: flutter build apk --release
+      - name: Build installable debug beta
+        script: |
+          flutter build apk --debug
+          cp build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/MEP-ToolBox-beta.apk
     artifacts:
-      - build/app/outputs/flutter-apk/*.apk
+      - build/app/outputs/flutter-apk/MEP-ToolBox-beta.apk

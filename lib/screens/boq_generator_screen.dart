@@ -12,6 +12,8 @@ import 'package:intl/intl.dart';
 import '../models/models.dart';
 import '../models/estimate.dart';
 import '../services/storage_service.dart';
+import '../services/xlsx_export.dart';
+import '../services/report_theme.dart';
 
 final _format = NumberFormat('#,##0.00','en_US');
 String _gh(double n) => 'GH₵${_format.format(n)}';
@@ -178,28 +180,31 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
     ['Tax (${e.taxPercent}%)',e.tax],['Grand total',e.grandTotal]];
   // Prevent spreadsheet formula execution on user-entered text.
   String _safeCell(String s)=>RegExp(r'^[\s]*[=+\-@]|^[\t\r\n]').hasMatch(s)?"'$s":s;
-  String _pdfText(String s)=>s.replaceAll('GH₵','GHS').replaceAll('²','2').replaceAll('³','3')
-    .replaceAll('–','-').replaceAll('—','-').replaceAll('×','x')
-    .replaceAll(RegExp(r'[^\x20-\x7E\n]'),'?');
-  Future<void> _export(bool pdf) async{
+  String _pdfText(String s)=>ReportTheme.text(s);
+  Future<void> _export(String format) async{
     if(_project==null||_estimate.lines.isEmpty||_busy)return;
     final e=_estimate,p=_project!;
     setState(()=>_busy=true);
     try{
       final name='BOQ_${p.id}';
-      if(pdf){
-        final doc=pw.Document();
+      if(format=='pdf'){
+        final doc=pw.Document(theme:await ReportTheme.load());
         doc.addPage(pw.MultiPage(pageFormat:PdfPageFormat.a4.landscape,
           footer:(ctx)=>pw.Align(alignment:pw.Alignment.centerRight,child:pw.Text('Page ${ctx.pageNumber}')),
           build:(_)=>[
-          pw.Text(_pdfText(e.company.isEmpty?'Ikanos MEP ToolBox':e.company),style:pw.TextStyle(fontSize:20,fontWeight:pw.FontWeight.bold)),
-          pw.Text('Bill of quantities | GHS | Draft estimate'),
+          ReportTheme.header(e.company.isEmpty?'Ikanos MEP ToolBox':e.company,'Bill of quantities | GHS | Draft estimate'),
+          pw.SizedBox(height:8),
           pw.Text('Project: ${_pdfText(p.name)}'),
+          if(p.client.isNotEmpty)pw.Text('Client: ${_pdfText(p.client)}'),
+          if(p.location.isNotEmpty)pw.Text('Location: ${_pdfText(p.location)}'),
+          if(p.reference.isNotEmpty)pw.Text('Reference: ${_pdfText(p.reference)}'),
+          pw.Text('Date: ${DateFormat.yMMMd().format(DateTime.now())}'),
           if(e.preparedBy.isNotEmpty)pw.Text('Prepared by: ${_pdfText(e.preparedBy)}'),
           pw.SizedBox(height:12),
           pw.Table.fromTextArray(headers:['Description','Qty','Unit','Material/unit','Labour/unit','Amount','Notes'],
             data:e.lines.map((l)=>[_pdfText(l.description),l.quantity.toString(),_pdfText(l.unit),
               l.materialRate.toStringAsFixed(2),l.labourRate.toStringAsFixed(2),l.total.toStringAsFixed(2),_pdfText(l.notes)]).toList(),
+            headerDecoration:const pw.BoxDecoration(color:PdfColors.blue100),
             cellStyle:const pw.TextStyle(fontSize:9),headerStyle:pw.TextStyle(fontWeight:pw.FontWeight.bold,fontSize:9)),
           pw.SizedBox(height:12),
           pw.Table.fromTextArray(headers:['Cost summary','GHS'],data:_summary(e).map((r)=>[r[0],(r[1] as double).toStringAsFixed(2)]).toList()),
@@ -207,14 +212,16 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
         ]));
         await Printing.sharePdf(bytes:await doc.save(),filename:'$name.pdf');
       }else{
+        final sanitize=format=='csv';
+        String cell(String text)=>sanitize?_safeCell(text):text;
         final rows=<List<dynamic>>[
-          ['Company',_safeCell(e.company)],['Project',_safeCell(p.name)],['Prepared by',_safeCell(e.preparedBy)],
+          ['Company',cell(e.company)],['Project',cell(p.name)],['Prepared by',cell(e.preparedBy)],
           ['Currency','GHS'],['Description','Quantity','Unit','Material rate','Labour rate','Amount','Notes'],
-          for(final l in e.lines)[_safeCell(l.description),l.quantity,_safeCell(l.unit),l.materialRate,l.labourRate,l.total,_safeCell(l.notes)],
+          for(final l in e.lines)[cell(l.description),l.quantity,cell(l.unit),l.materialRate,l.labourRate,l.total,cell(l.notes)],
           [],..._summary(e)];
-        final csv=const ListToCsvConverter().convert(rows);
-        final dir=await getTemporaryDirectory();final file=File('${dir.path}/$name.csv');
-        await file.writeAsString('\uFEFF'+csv);
+        final dir=await getTemporaryDirectory();final file=File('${dir.path}/$name.$format');
+        if(format=='xlsx'){await file.writeAsBytes(XlsxExport.build(rows));}
+        else{await file.writeAsString('\uFEFF'+const ListToCsvConverter().convert(rows));}
         await Share.shareXFiles([XFile(file.path)],text:'BOQ estimate (GHS)');
       }
     }catch(e){_message('Export failed. Try again.');}
@@ -256,8 +263,9 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
         const SizedBox(height:12),
         OutlinedButton(onPressed:_settings,child:const Text('Edit allowances, tax and report details')),
         if(_estimate.lines.isNotEmpty)Wrap(spacing:8,children:[
-          FilledButton.icon(onPressed:()=>_export(true),icon:const Icon(Icons.picture_as_pdf),label:const Text('Share PDF')),
-          OutlinedButton.icon(onPressed:()=>_export(false),icon:const Icon(Icons.table_chart),label:const Text('Share CSV')),
+          FilledButton.icon(onPressed:()=>_export('pdf'),icon:const Icon(Icons.picture_as_pdf),label:const Text('Share PDF')),
+          OutlinedButton.icon(onPressed:()=>_export('csv'),icon:const Icon(Icons.table_chart),label:const Text('Share CSV')),
+          OutlinedButton.icon(onPressed:()=>_export('xlsx'),icon:const Icon(Icons.table_view),label:const Text('Share Excel')),
         ]),
       ]));
   }
