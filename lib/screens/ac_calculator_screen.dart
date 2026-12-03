@@ -20,7 +20,30 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
 
   Map<String, dynamic>? _result;
 
+
+  @override
+  void dispose() {
+    _areaCtrl.dispose();
+    _heightCtrl.dispose();
+    _occupantsCtrl.dispose();
+    super.dispose();
+  }
+
   void _calculate() {
+    setState(() => _result = null);
+    try {
+      if (true) {
+        final n = double.tryParse(_areaCtrl.text.trim());
+        if (n == null || !n.isFinite || n <= 0) throw ArgumentError('Check numeric inputs.');
+      }
+      if (true) {
+        final n = double.tryParse(_heightCtrl.text.trim());
+        if (n == null || !n.isFinite || n <= 0) throw ArgumentError('Check numeric inputs.');
+      }
+      if (_occupantsCtrl.text.trim().isNotEmpty) {
+        final n = int.tryParse(_occupantsCtrl.text.trim());
+        if (n == null || !n.isFinite || n < 0) throw ArgumentError('Check numeric inputs.');
+      }
     final area = double.tryParse(_areaCtrl.text) ?? 0;
     final height = double.tryParse(_heightCtrl.text) ?? 2.7;
     final occupants = int.tryParse(_occupantsCtrl.text) ?? 0;
@@ -35,6 +58,9 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
         equipmentLoad: _equipmentLoad,
       );
     });
+    } on ArgumentError catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message.toString())));
+    }
   }
 
   @override
@@ -56,24 +82,27 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
                 DropdownMenuItem(value: 'restaurant', child: Text('Restaurant / Lounge')),
                 DropdownMenuItem(value: 'shop', child: Text('Shop')),
               ],
-              onChanged: (v) => setState(() => _roomType = v ?? 'office'),
+              onChanged: (v) => setState(() { _roomType = v ?? 'office'; _result = null; }),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _areaCtrl,
-              keyboardType: TextInputType.number,
+              onChanged: (_) { if (_result != null) setState(() => _result = null); },
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(labelText: 'Area (m²)'),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _heightCtrl,
-              keyboardType: TextInputType.number,
+              onChanged: (_) { if (_result != null) setState(() => _result = null); },
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(labelText: 'Ceiling Height (m)'),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _occupantsCtrl,
-              keyboardType: TextInputType.number,
+              onChanged: (_) { if (_result != null) setState(() => _result = null); },
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(labelText: 'Number of Occupants'),
             ),
             const SizedBox(height: 12),
@@ -81,7 +110,7 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
               contentPadding: EdgeInsets.zero,
               title: const Text('Sun Exposure'),
               value: _sunExposure,
-              onChanged: (v) => setState(() => _sunExposure = v),
+              onChanged: (v) => setState(() { _sunExposure = v; _result = null; }),
             ),
             DropdownButtonFormField<String>(
               value: _equipmentLoad,
@@ -91,7 +120,7 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
                 DropdownMenuItem(value: 'medium', child: Text('Medium')),
                 DropdownMenuItem(value: 'high', child: Text('High')),
               ],
-              onChanged: (v) => setState(() => _equipmentLoad = v ?? 'low'),
+              onChanged: (v) => setState(() { _equipmentLoad = v ?? 'low'; _result = null; }),
             ),
             const SizedBox(height: 20),
             ElevatedButton.icon(
@@ -108,7 +137,9 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
                       '${(_result!['coolingLoadBtu'] as double).toStringAsFixed(0)} BTU/hr'),
                   ResultRow('Cooling Load',
                       '${(_result!['coolingLoadKw'] as double).toStringAsFixed(2)} kW'),
-                  ResultRow('Recommended AC Size', '${_result!['recommendedSizeBtu']} BTU'),
+                  ResultRow('Trial unit size', '${_result!['recommendedSizeBtu']} BTU/h'),
+                  ResultRow('Number of units', '${_result!['unitCount']}'),
+                  ResultRow('Total capacity', '${_result!['totalCapacityBtu']} BTU/h'),
                 ],
                 note: 'Rule-of-thumb estimate (750 BTU/m² base). Verify with detailed heat load calc for critical spaces.',
               ),

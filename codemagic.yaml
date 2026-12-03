@@ -46,6 +46,8 @@ workflows:
           tail -15 "$ROOT_GRADLE"
       - name: Get Flutter packages
         script: flutter pub get
+      - name: Run calculator tests
+        script: flutter test
       - name: Build APK (release)
         script: flutter build apk --release
     artifacts:

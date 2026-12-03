@@ -56,13 +56,13 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen> {
       switch (c.type) {
         case 'electrical':
           items.add(BoqItem(
-            'Circuit Breaker (${output['breakerSizeAmps']?.toStringAsFixed(0) ?? '-'} A)',
+            'Circuit breaker — verify rating',
             '1',
             'No.',
-            'Sized from Electrical Load Calculator',
+            'Unverified protection rating; review design.',
           ));
           items.add(BoqItem(
-            'Power Cable ${output['cableSize'] ?? '-'}',
+            'Power cable — verify size and length',
             '1',
             'Run',
             output['phaseRecommendation']?.toString() ?? '',
@@ -78,7 +78,7 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen> {
           break;
         case 'lighting':
           items.add(BoqItem(
-            'LED Light Fitting (~18W)',
+            'LED Light Fitting (${output['wattsPerFitting'] ?? 18} W)',
             '${output['fittingsRequired'] ?? '-'}',
             'No.',
             'Estimated total ${output['estimatedWattage'] ?? '-'} W',
@@ -86,7 +86,7 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen> {
           break;
         case 'plumbing':
           items.add(BoqItem(
-            'Pipe ${output['pipeDiameter'] ?? '-'}',
+            'Pipe — verify nominal diameter and length',
             '1',
             'Run',
             output['flowEstimate']?.toString() ?? '',
@@ -94,8 +94,8 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen> {
           break;
         case 'ac':
           items.add(BoqItem(
-            'Air Conditioning Unit (${output['recommendedSizeBtu'] ?? '-'} BTU)',
-            '1',
+            'Air Conditioning Unit (${output['recommendedSizeBtu'] ?? '-'} BTU/h)',
+            '${output['unitCount'] ?? 1}',
             'No.',
             'Cooling load ${(output['coolingLoadKw'] as num?)?.toStringAsFixed(2) ?? '-'} kW',
           ));
@@ -103,7 +103,7 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen> {
       }
     }
 
-    setState(() => _boqItems = items);
+    if (mounted) setState(() => _boqItems = items);
   }
 
   Future<void> _exportPdf() async {

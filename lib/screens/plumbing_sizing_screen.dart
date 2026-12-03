@@ -17,7 +17,20 @@ class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
 
   Map<String, String>? _result;
 
+
+  @override
+  void dispose() {
+    _qtyCtrl.dispose();
+    super.dispose();
+  }
+
   void _calculate() {
+    setState(() => _result = null);
+    try {
+      if (true) {
+        final n = int.tryParse(_qtyCtrl.text.trim());
+        if (n == null || !n.isFinite || n <= 0) throw ArgumentError('Check numeric inputs.');
+      }
     final qty = int.tryParse(_qtyCtrl.text) ?? 0;
     setState(() {
       _result = Calculators.plumbingSizing(
@@ -25,6 +38,9 @@ class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
         quantity: qty,
       );
     });
+    } on ArgumentError catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message.toString())));
+    }
   }
 
   @override
@@ -45,12 +61,13 @@ class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
                 DropdownMenuItem(value: 'shower', child: Text('Shower')),
                 DropdownMenuItem(value: 'basin', child: Text('Basin')),
               ],
-              onChanged: (v) => setState(() => _fixtureType = v ?? 'sink'),
+              onChanged: (v) => setState(() { _fixtureType = v ?? 'sink'; _result = null; }),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _qtyCtrl,
-              keyboardType: TextInputType.number,
+              onChanged: (_) { if (_result != null) setState(() => _result = null); },
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(labelText: 'Quantity'),
             ),
             const SizedBox(height: 12),
@@ -62,7 +79,7 @@ class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
                 DropdownMenuItem(value: 'PPR', child: Text('PPR')),
                 DropdownMenuItem(value: 'Copper', child: Text('Copper')),
               ],
-              onChanged: (v) => setState(() => _material = v ?? 'PVC'),
+              onChanged: (v) => setState(() { _material = v ?? 'PVC'; _result = null; }),
             ),
             const SizedBox(height: 20),
             ElevatedButton.icon(
@@ -75,7 +92,7 @@ class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
               ResultCard(
                 title: 'Plumbing Sizing Result',
                 rows: [
-                  ResultRow('Recommended Pipe Diameter', _result!['pipeDiameter']!),
+                  ResultRow('Theoretical internal bore', _result!['pipeDiameter']!),
                 ],
                 note: _result!['flowEstimate'],
               ),

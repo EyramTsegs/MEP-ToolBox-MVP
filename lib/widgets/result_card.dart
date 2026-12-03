@@ -44,13 +44,9 @@ class ResultCard extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(r.label,
-                          style: const TextStyle(color: Colors.white70, fontSize: 14)),
-                      Text(r.value,
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15)),
+                      Expanded(child: Text(r.label, style: const TextStyle(color: Colors.white70, fontSize: 14))),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(r.value, textAlign: TextAlign.end, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15))),
                     ],
                   ),
                 )),

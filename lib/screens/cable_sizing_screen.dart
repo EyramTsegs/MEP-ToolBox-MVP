@@ -18,7 +18,37 @@ class _CableSizingScreenState extends State<CableSizingScreen> {
 
   Map<String, String>? _result;
 
+  final _areaCtrl = TextEditingController(text: '2.5');
+  final _dropCtrl = TextEditingController(text: '3');
+  int _voltage = 230;
+  @override
+  void dispose() {
+    _ampsCtrl.dispose();
+    _distanceCtrl.dispose();
+    _areaCtrl.dispose();
+    _dropCtrl.dispose();
+    super.dispose();
+  }
+
   void _calculate() {
+    setState(() => _result = null);
+    try {
+      if (true) {
+        final n = double.tryParse(_ampsCtrl.text.trim());
+        if (n == null || !n.isFinite || n <= 0) throw ArgumentError('Check numeric inputs.');
+      }
+      if (true) {
+        final n = double.tryParse(_distanceCtrl.text.trim());
+        if (n == null || !n.isFinite || n <= 0) throw ArgumentError('Check numeric inputs.');
+      }
+      if (true) {
+        final n = double.tryParse(_areaCtrl.text.trim());
+        if (n == null || !n.isFinite || n <= 0) throw ArgumentError('Check numeric inputs.');
+      }
+      if (true) {
+        final n = double.tryParse(_dropCtrl.text.trim());
+        if (n == null || !n.isFinite || n <= 0) throw ArgumentError('Check numeric inputs.');
+      }
     final amps = double.tryParse(_ampsCtrl.text) ?? 0;
     final distance = double.tryParse(_distanceCtrl.text) ?? 0;
     setState(() {
@@ -27,8 +57,14 @@ class _CableSizingScreenState extends State<CableSizingScreen> {
         distanceMeters: distance,
         installationType: _installationType,
         material: _material,
+        areaMm2: double.parse(_areaCtrl.text),
+        maxDropPercent: double.parse(_dropCtrl.text),
+        voltage: _voltage,
       );
     });
+    } on ArgumentError catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message.toString())));
+    }
   }
 
   @override
@@ -42,14 +78,16 @@ class _CableSizingScreenState extends State<CableSizingScreen> {
           children: [
             TextField(
               controller: _ampsCtrl,
-              keyboardType: TextInputType.number,
+              onChanged: (_) { if (_result != null) setState(() => _result = null); },
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(labelText: 'Load (Amps)'),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _distanceCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Distance (meters)'),
+              onChanged: (_) { if (_result != null) setState(() => _result = null); },
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'One-way length (m)'),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
@@ -60,7 +98,7 @@ class _CableSizingScreenState extends State<CableSizingScreen> {
                 DropdownMenuItem(value: 'tray', child: Text('Cable Tray')),
                 DropdownMenuItem(value: 'buried', child: Text('Buried')),
               ],
-              onChanged: (v) => setState(() => _installationType = v ?? 'conduit'),
+              onChanged: (v) => setState(() { _installationType = v ?? 'conduit'; _result = null; }),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
@@ -70,8 +108,15 @@ class _CableSizingScreenState extends State<CableSizingScreen> {
                 DropdownMenuItem(value: 'copper', child: Text('Copper')),
                 DropdownMenuItem(value: 'aluminium', child: Text('Aluminium')),
               ],
-              onChanged: (v) => setState(() => _material = v ?? 'copper'),
+              onChanged: (v) => setState(() { _material = v ?? 'copper'; _result = null; }),
             ),
+            TextField(controller: _areaCtrl,
+              onChanged: (_) { if (_result != null) setState(() => _result = null); }, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Trial conductor area (mm²)')),
+            const SizedBox(height: 12),
+            TextField(controller: _dropCtrl,
+              onChanged: (_) { if (_result != null) setState(() => _result = null); }, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Voltage drop limit (%)')),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(value: _voltage, decoration: const InputDecoration(labelText: 'Supply'), items: const [DropdownMenuItem(value: 230, child: Text('230 V single phase')), DropdownMenuItem(value: 400, child: Text('400 V three phase'))], onChanged: (v) => setState(() { _voltage = v ?? 230; _result = null; })),
             const SizedBox(height: 20),
             ElevatedButton.icon(
               onPressed: _calculate,
@@ -83,10 +128,12 @@ class _CableSizingScreenState extends State<CableSizingScreen> {
               ResultCard(
                 title: 'Cable Sizing Result',
                 rows: [
-                  ResultRow('Recommended Cable', _result!['cableSize']!),
+                  ResultRow('Trial conductor', _result!['cableSize']!),
+                  ResultRow('Voltage drop', _result!['voltageDrop']!),
+                  ResultRow('Drop (%)', _result!['voltageDropPercent']!),
                 ],
                 note: '${_result!['voltageDropWarning']}\n${_result!['note']}',
-                isWarning: _result!['voltageDropWarning']!.contains('high'),
+                isWarning: _result!['voltageDropWarning']!.contains('Exceeds'),
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
@@ -94,6 +141,7 @@ class _CableSizingScreenState extends State<CableSizingScreen> {
                   context,
                   calcType: 'cable',
                   inputData: {
+                    'areaMm2': _areaCtrl.text, 'dropLimit': _dropCtrl.text, 'voltage': _voltage,
                     'amps': _ampsCtrl.text,
                     'distance': _distanceCtrl.text,
                     'installationType': _installationType,

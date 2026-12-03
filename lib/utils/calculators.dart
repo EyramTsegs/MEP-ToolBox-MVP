@@ -1,8 +1,9 @@
+import 'dart:math' as math;
 /// Rule-based MEP calculation engine.
 /// All formulas here follow simplified field-engineering rules of thumb
 /// as specified in the app requirements. These are quick-estimate tools,
 /// not a replacement for full design calculations / local code compliance.
-library calculators;
+
 
 class ElectricalLoadResult {
   final double totalLoadKw;
@@ -23,6 +24,12 @@ class ElectricalLoadResult {
 }
 
 class Calculators {
+  static void validate(double value, String label, {bool positive = false}) {
+    if (!value.isFinite || value < 0 || (positive && value == 0)) {
+      throw ArgumentError('Invalid $label');
+    }
+  }
+
   /// ---------------- Electrical Load Calculator ----------------
   static ElectricalLoadResult electricalLoad({
     required double lightingW,
@@ -32,28 +39,35 @@ class Calculators {
     required double waterHeaterKw,
     required double otherLoadKw,
     required int voltage, // 230 or 400
+    double powerFactor = 0.9,
   }) {
+    for (final value in [lightingW, socketCount.toDouble(), socketWattEach, acLoadKw, waterHeaterKw, otherLoadKw]) {
+      validate(value, 'load');
+    }
+    validate(powerFactor, 'power factor', positive: true);
+    if (powerFactor > 1 || ![230, 400].contains(voltage)) throw ArgumentError('Invalid supply or power factor');
     final socketLoadW = socketCount * socketWattEach;
     final totalW = lightingW + socketLoadW + (acLoadKw * 1000) +
         (waterHeaterKw * 1000) + (otherLoadKw * 1000);
     final totalKw = totalW / 1000;
-    final totalKva = totalKw / 0.9; // assumed 0.9 power factor
+    validate(totalKw, 'total load', positive: true);
+    final totalKva = totalKw / powerFactor;
 
     double current;
     String phase;
     if (voltage == 400) {
       // three-phase current: I = P / (sqrt(3) * V * pf)
-      current = (totalKw * 1000) / (1.732 * 400 * 0.9);
+      current = (totalKw * 1000) / (math.sqrt(3) * 400 * powerFactor);
       phase = 'Three-Phase (400V) recommended';
     } else {
-      current = (totalKw * 1000) / (230 * 0.9);
+      current = (totalKw * 1000) / (230 * powerFactor);
       phase = totalKw > 10
           ? 'Load exceeds typical single-phase capacity — consider Three-Phase'
           : 'Single-Phase (230V) is sufficient';
     }
 
-    final breakerSize = current * 1.25;
-    final cableSize = cableSizeFromAmps(breakerSize);
+    final breakerSize = current; // legacy field stores design current, not a breaker rating
+    const cableSize = 'Requires verified ampacity';
 
     return ElectricalLoadResult(
       totalLoadKw: totalKw,
@@ -61,7 +75,7 @@ class Calculators {
       currentAmps: current,
       breakerSizeAmps: breakerSize,
       cableSize: cableSize,
-      phaseRecommendation: phase,
+      phaseRecommendation: '$phase. Preliminary design current only; verify breaker, cable, fault protection and demand separately.',
     );
   }
 
@@ -86,38 +100,28 @@ class Calculators {
     return _cableLadder[idx + 1];
   }
 
-  /// ---------------- Cable Sizing Tool ----------------
+  /// Resistive voltage-drop screening for an entered trial conductor.
   static Map<String, String> cableSizing({
-    required double amps,
-    required double distanceMeters,
-    required String installationType, // conduit / tray / buried
-    required String material, // copper / aluminium
+    required double amps, required double distanceMeters,
+    required String installationType, required String material,
+    double areaMm2 = 2.5, int voltage = 230, double maxDropPercent = 3,
   }) {
-    String size = cableSizeFromAmps(amps);
-    bool upgraded = false;
-
-    if (distanceMeters > 30) {
-      size = upgradeCableSize(size);
-      upgraded = true;
-    }
-
-    // Aluminium conducts less efficiently — bump one size as a simple rule
-    if (material.toLowerCase() == 'aluminium') {
-      size = upgradeCableSize(size);
-    }
-
-    final voltageDropWarning = distanceMeters > 50
-        ? 'Run exceeds 50m — voltage drop risk is high. Verify with full VD calculation.'
-        : distanceMeters > 30
-            ? 'Run exceeds 30m — cable size upgraded as a precaution.'
-            : 'Voltage drop risk is low for this distance.';
-
+    validate(amps, 'current', positive: true);
+    validate(distanceMeters, 'one-way length', positive: true);
+    validate(areaMm2, 'conductor area', positive: true);
+    validate(maxDropPercent, 'drop limit', positive: true);
+    if (maxDropPercent > 100 || ![230, 400].contains(voltage)) throw ArgumentError('Invalid supply or drop limit');
+    final metal = material.toLowerCase();
+    if (!['copper', 'aluminium'].contains(metal)) throw ArgumentError('Invalid conductor material');
+    final rho = metal == 'copper' ? 0.01724 : 0.0282;
+    final drop = (voltage == 400 ? math.sqrt(3) : 2) * amps * rho * distanceMeters / areaMm2;
+    final percent = 100 * drop / voltage;
     return {
-      'cableSize': size,
-      'voltageDropWarning': voltageDropWarning,
-      'note': upgraded
-          ? 'Size upgraded due to distance > 30m.'
-          : 'Standard sizing applied for installation type: $installationType.',
+      'cableSize': '$areaMm2 mm² (trial only)',
+      'voltageDrop': '${drop.toStringAsFixed(2)} V',
+      'voltageDropPercent': '${percent.toStringAsFixed(2)}%',
+      'voltageDropWarning': percent > maxDropPercent ? 'Exceeds entered drop limit.' : 'Within entered limit at assumed conditions.',
+      'note': 'Resistive estimate at 20°C, unity PF; reactance omitted. Installation: $installationType. Verify ampacity, derating and fault protection separately.',
     };
   }
 
@@ -127,35 +131,31 @@ class Calculators {
     required double areaSqm,
     required double luxLevel,
     double lumensPerFitting = 3000,
+    double wattsPerFitting = 18,
+    double utilisationFactor = 0.7,
+    double maintenanceFactor = 0.8,
   }) {
-    final fittingsExact = (luxLevel * areaSqm) / lumensPerFitting;
+    for (final n in [areaSqm, luxLevel, lumensPerFitting, wattsPerFitting, utilisationFactor, maintenanceFactor]) {
+      validate(n, 'lighting input', positive: true);
+    }
+    if (utilisationFactor > 1 || maintenanceFactor > 1) throw ArgumentError('Factors must be at most 1');
+    final fittingsExact = (luxLevel * areaSqm) / (lumensPerFitting * utilisationFactor * maintenanceFactor);
     final fittingsRequired = fittingsExact.ceil();
     // Assume ~18W LED fitting producing ~3000 lumens as a default reference
-    final estimatedWattage = fittingsRequired * 18;
+    final estimatedWattage = fittingsRequired * wattsPerFitting;
 
     // simple spacing recommendation: sqrt(area / fittings) gives approx grid spacing
     final spacing = fittingsRequired > 0
         ? (areaSqm / fittingsRequired).abs()
         : areaSqm;
-    final spacingMeters = spacing > 0 ? _sqrt(spacing) : 0.0;
+    final spacingMeters = spacing > 0 ? math.sqrt(spacing) : 0.0;
 
     return {
       'fittingsRequired': fittingsRequired,
       'estimatedWattage': estimatedWattage,
+      'wattsPerFitting': wattsPerFitting,
       'spacingMeters': spacingMeters,
     };
-  }
-
-  static double _sqrt(double value) {
-    if (value <= 0) return 0;
-    double x = value;
-    double y = 1;
-    const e = 0.0001;
-    while (x - y > e) {
-      x = (x + y) / 2;
-      y = value / x;
-    }
-    return x;
   }
 
   /// ---------------- Plumbing Sizing Tool ----------------
@@ -163,21 +163,16 @@ class Calculators {
     required String fixtureType,
     required int quantity,
   }) {
-    String diameter;
-    if (quantity <= 3) {
-      diameter = '20 mm';
-    } else if (quantity <= 8) {
-      diameter = '25 mm';
-    } else {
-      diameter = '32 mm';
-    }
-
-    final flowEstimate =
-        'Estimated flow demand: ~${(quantity * 0.15).toStringAsFixed(2)} L/s (rule-of-thumb, verify with fixture unit tables).';
-
+    validate(quantity.toDouble(), 'fixture count', positive: true);
+    const flows = {'sink': 0.15, 'wc': 0.10, 'shower': 0.15, 'basin': 0.10};
+    final flow = flows[fixtureType];
+    if (flow == null) throw ArgumentError('Unknown fixture');
+    final total = flow * quantity;
+    const velocity = 1.5;
+    final diameter = 1000 * math.sqrt(4 * total / 1000 / (math.pi * velocity));
     return {
-      'pipeDiameter': diameter,
-      'flowEstimate': flowEstimate,
+      'pipeDiameter': '${diameter.toStringAsFixed(1)} mm theoretical bore',
+      'flowEstimate': '${total.toStringAsFixed(2)} L/s at simultaneous use. Assumed $flow L/s per fixture and 1.5 m/s. Verify actual fixture flow, pressure loss and nominal pipe size.',
     };
   }
 
@@ -190,6 +185,9 @@ class Calculators {
     required bool sunExposure,
     required String equipmentLoad, // low / medium / high
   }) {
+    validate(areaSqm, 'area', positive: true);
+    validate(ceilingHeight, 'ceiling height', positive: true);
+    validate(occupants.toDouble(), 'occupants');
     double baseBtu = areaSqm * 750;
 
     // ceiling height adjustment: standard assumed 2.7m, scale linearly
@@ -217,9 +215,10 @@ class Calculators {
     final coolingKw = baseBtu / 3412.14;
 
     final standardSizes = [9000, 12000, 18000, 24000, 36000];
+    final unitCount = (baseBtu / standardSizes.last).ceil();
     int recommended = standardSizes.last;
     for (final size in standardSizes) {
-      if (baseBtu <= size) {
+      if (baseBtu <= size * unitCount) {
         recommended = size;
         break;
       }
@@ -229,6 +228,8 @@ class Calculators {
       'coolingLoadBtu': baseBtu,
       'coolingLoadKw': coolingKw,
       'recommendedSizeBtu': recommended,
+      'unitCount': unitCount,
+      'totalCapacityBtu': recommended * unitCount,
     };
   }
 }

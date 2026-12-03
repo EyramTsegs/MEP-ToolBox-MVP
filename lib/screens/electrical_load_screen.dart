@@ -20,7 +20,45 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen> {
 
   ElectricalLoadResult? _result;
 
+  final _pfCtrl = TextEditingController(text: '0.9');
+  @override
+  void dispose() {
+    _lightingCtrl.dispose();
+    _socketCtrl.dispose();
+    _acCtrl.dispose();
+    _heaterCtrl.dispose();
+    _otherCtrl.dispose();
+    _pfCtrl.dispose();
+    super.dispose();
+  }
+
   void _calculate() {
+    setState(() => _result = null);
+    try {
+      if (_lightingCtrl.text.trim().isNotEmpty) {
+        final n = double.tryParse(_lightingCtrl.text.trim());
+        if (n == null || !n.isFinite || n < 0) throw ArgumentError('Check numeric inputs.');
+      }
+      if (_socketCtrl.text.trim().isNotEmpty) {
+        final n = int.tryParse(_socketCtrl.text.trim());
+        if (n == null || !n.isFinite || n < 0) throw ArgumentError('Check numeric inputs.');
+      }
+      if (_acCtrl.text.trim().isNotEmpty) {
+        final n = double.tryParse(_acCtrl.text.trim());
+        if (n == null || !n.isFinite || n < 0) throw ArgumentError('Check numeric inputs.');
+      }
+      if (_heaterCtrl.text.trim().isNotEmpty) {
+        final n = double.tryParse(_heaterCtrl.text.trim());
+        if (n == null || !n.isFinite || n < 0) throw ArgumentError('Check numeric inputs.');
+      }
+      if (_otherCtrl.text.trim().isNotEmpty) {
+        final n = double.tryParse(_otherCtrl.text.trim());
+        if (n == null || !n.isFinite || n < 0) throw ArgumentError('Check numeric inputs.');
+      }
+      if (true) {
+        final n = double.tryParse(_pfCtrl.text.trim());
+        if (n == null || !n.isFinite || n <= 0) throw ArgumentError('Check numeric inputs.');
+      }
     final lighting = double.tryParse(_lightingCtrl.text) ?? 0;
     final sockets = int.tryParse(_socketCtrl.text) ?? 0;
     final ac = double.tryParse(_acCtrl.text) ?? 0;
@@ -35,8 +73,12 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen> {
         waterHeaterKw: heater,
         otherLoadKw: other,
         voltage: _voltage,
+        powerFactor: double.parse(_pfCtrl.text),
       );
     });
+    } on ArgumentError catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message.toString())));
+    }
   }
 
   @override
@@ -50,31 +92,36 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen> {
           children: [
             TextField(
               controller: _lightingCtrl,
-              keyboardType: TextInputType.number,
+              onChanged: (_) { if (_result != null) setState(() => _result = null); },
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(labelText: 'Lighting load (W)'),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _socketCtrl,
-              keyboardType: TextInputType.number,
+              onChanged: (_) { if (_result != null) setState(() => _result = null); },
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(labelText: 'Socket outlet count'),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _acCtrl,
-              keyboardType: TextInputType.number,
+              onChanged: (_) { if (_result != null) setState(() => _result = null); },
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(labelText: 'Air conditioning load (kW)'),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _heaterCtrl,
-              keyboardType: TextInputType.number,
+              onChanged: (_) { if (_result != null) setState(() => _result = null); },
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(labelText: 'Water heater load (kW)'),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _otherCtrl,
-              keyboardType: TextInputType.number,
+              onChanged: (_) { if (_result != null) setState(() => _result = null); },
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(labelText: 'Other loads (kW)'),
             ),
             const SizedBox(height: 12),
@@ -85,8 +132,11 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen> {
                 DropdownMenuItem(value: 230, child: Text('230V (Single-Phase)')),
                 DropdownMenuItem(value: 400, child: Text('400V (Three-Phase)')),
               ],
-              onChanged: (v) => setState(() => _voltage = v ?? 230),
+              onChanged: (v) => setState(() { _voltage = v ?? 230; _result = null; }),
             ),
+            TextField(controller: _pfCtrl,
+              onChanged: (_) { if (_result != null) setState(() => _result = null); }, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Power factor (0–1)')),
+            const SizedBox(height: 12),
             const SizedBox(height: 20),
             ElevatedButton.icon(
               onPressed: _calculate,
@@ -101,8 +151,8 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen> {
                   ResultRow('Total Load', '${_result!.totalLoadKw.toStringAsFixed(2)} kW'),
                   ResultRow('Apparent Power', '${_result!.totalLoadKva.toStringAsFixed(2)} kVA'),
                   ResultRow('Current', '${_result!.currentAmps.toStringAsFixed(1)} A'),
-                  ResultRow('Breaker Size', '${_result!.breakerSizeAmps.toStringAsFixed(0)} A'),
-                  ResultRow('Cable Size', _result!.cableSize),
+                  ResultRow('Design current', '${_result!.breakerSizeAmps.toStringAsFixed(0)} A'),
+                  ResultRow('Cable selection', _result!.cableSize),
                 ],
                 note: _result!.phaseRecommendation,
               ),
@@ -112,6 +162,7 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen> {
                   context,
                   calcType: 'electrical',
                   inputData: {
+                    'powerFactor': _pfCtrl.text,
                     'lightingW': _lightingCtrl.text,
                     'sockets': _socketCtrl.text,
                     'acKw': _acCtrl.text,
