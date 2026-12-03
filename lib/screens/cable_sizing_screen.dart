@@ -91,7 +91,7 @@ class _CableSizingScreenState extends State<CableSizingScreen> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _installationType,
+              initialValue: _installationType,
               decoration: const InputDecoration(labelText: 'Installation Type'),
               items: const [
                 DropdownMenuItem(value: 'conduit', child: Text('Conduit')),
@@ -102,7 +102,7 @@ class _CableSizingScreenState extends State<CableSizingScreen> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _material,
+              initialValue: _material,
               decoration: const InputDecoration(labelText: 'Conductor Material'),
               items: const [
                 DropdownMenuItem(value: 'copper', child: Text('Copper')),
@@ -116,7 +116,7 @@ class _CableSizingScreenState extends State<CableSizingScreen> {
             TextField(controller: _dropCtrl,
               onChanged: (_) { if (_result != null) setState(() => _result = null); }, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Voltage drop limit (%)')),
             const SizedBox(height: 12),
-            DropdownButtonFormField<int>(value: _voltage, decoration: const InputDecoration(labelText: 'Supply'), items: const [DropdownMenuItem(value: 230, child: Text('230 V single phase')), DropdownMenuItem(value: 400, child: Text('400 V three phase'))], onChanged: (v) => setState(() { _voltage = v ?? 230; _result = null; })),
+            DropdownButtonFormField<int>(initialValue: _voltage, decoration: const InputDecoration(labelText: 'Supply'), items: const [DropdownMenuItem(value: 230, child: Text('230 V single phase')), DropdownMenuItem(value: 400, child: Text('400 V three phase'))], onChanged: (v) => setState(() { _voltage = v ?? 230; _result = null; })),
             const SizedBox(height: 20),
             ElevatedButton.icon(
               onPressed: _calculate,

@@ -53,7 +53,7 @@ class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             DropdownButtonFormField<String>(
-              value: _fixtureType,
+              initialValue: _fixtureType,
               decoration: const InputDecoration(labelText: 'Fixture Type'),
               items: const [
                 DropdownMenuItem(value: 'sink', child: Text('Sink')),
@@ -72,7 +72,7 @@ class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _material,
+              initialValue: _material,
               decoration: const InputDecoration(labelText: 'Pipe Material'),
               items: const [
                 DropdownMenuItem(value: 'PVC', child: Text('PVC')),

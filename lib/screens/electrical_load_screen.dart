@@ -126,7 +126,7 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<int>(
-              value: _voltage,
+              initialValue: _voltage,
               decoration: const InputDecoration(labelText: 'Voltage'),
               items: const [
                 DropdownMenuItem(value: 230, child: Text('230V (Single-Phase)')),

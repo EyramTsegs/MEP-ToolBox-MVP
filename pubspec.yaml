@@ -1,7 +1,7 @@
 name: mep_toolbox
 description: "MEP Toolbox - Fast Engineering Calculations for Mechanical, Electrical and Plumbing engineers."
 publish_to: 'none'
-version: 0.9.0-beta.1+2
+version: 0.9.0-beta.2+3
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -21,7 +21,9 @@ dependencies:
   uuid: ^4.2.1
   package_info_plus: 8.3.1
   file_picker: 8.3.7
-  archive: '>=3.6.1 <5.0.0'
+  # Pin compatible compression and image libraries for Flutter 3.35 / Dart 3.9.
+  archive: 4.0.9
+  image: 4.7.2
 
 dev_dependencies:
   flutter_test:

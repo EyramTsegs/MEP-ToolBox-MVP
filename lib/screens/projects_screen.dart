@@ -45,7 +45,7 @@ class _ProjectsScreenState extends State<ProjectsScreen>{
     content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
       for(var i=0;i<ctrls.length;i++)Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:ctrls[i],
         decoration:InputDecoration(labelText:['Project name','Client','Site location','Project reference','Notes'][i]))),
-      DropdownButtonFormField<String>(value:type,decoration:const InputDecoration(labelText:'Project type'),
+      DropdownButtonFormField<String>(initialValue:type,decoration:const InputDecoration(labelText:'Project type'),
         items:types.map((t)=>DropdownMenuItem(value:t,child:Text(t))).toList(),onChanged:(v)=>refresh(()=>type=v??type)),
       if(error!=null)Text(error!),
     ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),

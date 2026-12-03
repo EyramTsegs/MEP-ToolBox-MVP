@@ -16,3 +16,6 @@ SQLite v3 migration adds project metadata, calculation labels and building/floor
 
 ## Increment 6: release preparation
 Native XLSX snapshots using OOXML and ZIP, typed cells and XML escaping, branded PDF headers and build-bundled Noto Sans fonts, Android vector icon/launch screen, beta version and pinned Flutter 3.35.7 with Java 17, analysis and test gates in Codemagic. Removed misleading automatic supply recommendations and unused cable-sizing heuristics. Added workbook tests. Full Unicode coverage, actual official Ikanos logo, production signing, compiler and Android device verification remain outstanding. No build has yet been confirmed.
+
+## Beta build remediation
+Run 47226806588 resolved dependencies and passed all 54 tests but failed compiling image 4.11.0 against archive 4.0.9 (missing decodeLazy). Pin image 4.7.2 and archive 4.0.9 as a compatibility measure; verify in CI. Replace analyzer-reported deprecated dropdown, colour, radio selection and PDF table APIs, remove redundant null check, update checkout/setup-java actions to v5 and make analyzer warnings fatal. Beta 0.9.0-beta.2+3.

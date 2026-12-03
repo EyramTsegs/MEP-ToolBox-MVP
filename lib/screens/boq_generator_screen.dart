@@ -201,13 +201,13 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
           pw.Text('Date: ${DateFormat.yMMMd().format(DateTime.now())}'),
           if(e.preparedBy.isNotEmpty)pw.Text('Prepared by: ${_pdfText(e.preparedBy)}'),
           pw.SizedBox(height:12),
-          pw.Table.fromTextArray(headers:['Description','Qty','Unit','Material/unit','Labour/unit','Amount','Notes'],
+          pw.TableHelper.fromTextArray(headers:['Description','Qty','Unit','Material/unit','Labour/unit','Amount','Notes'],
             data:e.lines.map((l)=>[_pdfText(l.description),l.quantity.toString(),_pdfText(l.unit),
               l.materialRate.toStringAsFixed(2),l.labourRate.toStringAsFixed(2),l.total.toStringAsFixed(2),_pdfText(l.notes)]).toList(),
             headerDecoration:const pw.BoxDecoration(color:PdfColors.blue100),
             cellStyle:const pw.TextStyle(fontSize:9),headerStyle:pw.TextStyle(fontWeight:pw.FontWeight.bold,fontSize:9)),
           pw.SizedBox(height:12),
-          pw.Table.fromTextArray(headers:['Cost summary','GHS'],data:_summary(e).map((r)=>[r[0],(r[1] as double).toStringAsFixed(2)]).toList()),
+          pw.TableHelper.fromTextArray(headers:['Cost summary','GHS'],data:_summary(e).map((r)=>[r[0],(r[1] as double).toStringAsFixed(2)]).toList()),
           pw.SizedBox(height:8),pw.Text('User-entered rates and tax. Review all quantities and engineering specifications before use.'),
         ]));
         await Printing.sharePdf(bytes:await doc.save(),filename:'$name.pdf');
@@ -236,7 +236,7 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
       Center(child:Column(mainAxisSize:MainAxisSize.min,children:[Text(_error!),TextButton(onPressed:_load,child:const Text('Retry'))])):
       _project==null?const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Create a project in the Projects tab first.'))):
       ListView(padding:const EdgeInsets.all(16),children:[
-        DropdownButtonFormField<Project>(value:_project,isExpanded:true,decoration:const InputDecoration(labelText:'Project'),
+        DropdownButtonFormField<Project>(initialValue:_project,isExpanded:true,decoration:const InputDecoration(labelText:'Project'),
           items:_projects.map((p)=>DropdownMenuItem(value:p,child:Text(p.name,overflow:TextOverflow.ellipsis))).toList(),
           onChanged:(p){if(p!=null)_select(p);}),
         const SizedBox(height:12),Text('Draft estimate • GHS',style:Theme.of(context).textTheme.titleLarge),

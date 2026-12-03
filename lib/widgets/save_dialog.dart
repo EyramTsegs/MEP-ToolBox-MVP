@@ -34,32 +34,19 @@ Future<void> showSaveCalculationDialog(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (projects.isNotEmpty) ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: RadioListTile<bool>(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Existing'),
-                        value: false,
-                        groupValue: creatingNew,
-                        onChanged: (v) => setState(() => creatingNew = v!),
-                      ),
-                    ),
-                    Expanded(
-                      child: RadioListTile<bool>(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('New'),
-                        value: true,
-                        groupValue: creatingNew,
-                        onChanged: (v) => setState(() => creatingNew = v!),
-                      ),
-                    ),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('Existing')),
+                    ButtonSegment(value: true, label: Text('New')),
                   ],
+                  selected: {creatingNew},
+                  onSelectionChanged: saving ? null : (values) =>
+                      setState(() => creatingNew = values.first),
                 ),
               ],
               if (!creatingNew && projects.isNotEmpty)
                 DropdownButtonFormField<String>(
-                  value: selectedProjectId,
+                  initialValue: selectedProjectId,
                   decoration: const InputDecoration(labelText: 'Project'),
                   items: projects
                       .map((p) => DropdownMenuItem(value: p.id, child: Text(p.name)))
@@ -73,7 +60,7 @@ Future<void> showSaveCalculationDialog(
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
-                  value: newProjectType,
+                  initialValue: newProjectType,
                   decoration: const InputDecoration(labelText: 'Type'),
                   items: const [
                     DropdownMenuItem(value: 'residential', child: Text('Residential')),

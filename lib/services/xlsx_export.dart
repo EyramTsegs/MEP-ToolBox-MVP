@@ -47,7 +47,6 @@ class XlsxExport {
      archive.addFile(ArchiveFile(p.key,bytes.length,bytes));
    }
    final encoded=ZipEncoder().encode(archive);
-   if(encoded==null)throw StateError('Could not encode workbook.');
    return Uint8List.fromList(encoded);
  }
 }

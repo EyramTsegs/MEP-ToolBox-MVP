@@ -89,7 +89,7 @@ class _LightingDesignScreenState extends State<LightingDesignScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             DropdownButtonFormField<String>(
-              value: _roomType,
+              initialValue: _roomType,
               decoration: const InputDecoration(labelText: 'Room Type'),
               items: const [
                 DropdownMenuItem(value: 'office', child: Text('Office')),
@@ -109,7 +109,7 @@ class _LightingDesignScreenState extends State<LightingDesignScreen> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<double>(
-              value: _lux,
+              initialValue: _lux,
               decoration: const InputDecoration(labelText: 'Lux Level'),
               items: _luxPresets.entries
                   .map((e) => DropdownMenuItem(value: e.value, child: Text(e.key)))

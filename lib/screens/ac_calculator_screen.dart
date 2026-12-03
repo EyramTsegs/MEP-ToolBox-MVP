@@ -73,7 +73,7 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             DropdownButtonFormField<String>(
-              value: _roomType,
+              initialValue: _roomType,
               decoration: const InputDecoration(labelText: 'Room Type'),
               items: const [
                 DropdownMenuItem(value: 'office', child: Text('Office')),
@@ -113,7 +113,7 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
               onChanged: (v) => setState(() { _sunExposure = v; _result = null; }),
             ),
             DropdownButtonFormField<String>(
-              value: _equipmentLoad,
+              initialValue: _equipmentLoad,
               decoration: const InputDecoration(labelText: 'Equipment Load'),
               items: const [
                 DropdownMenuItem(value: 'low', child: Text('Low')),
