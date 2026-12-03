@@ -7,237 +7,307 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:csv/csv.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:uuid/uuid.dart';
+import 'package:intl/intl.dart';
 import '../models/models.dart';
+import '../models/estimate.dart';
 import '../services/storage_service.dart';
-import '../theme.dart';
 
-class BoqItem {
-  final String item;
-  final String quantity;
-  final String unit;
-  final String notes;
-  BoqItem(this.item, this.quantity, this.unit, this.notes);
+final _format = NumberFormat('#,##0.00','en_US');
+String _gh(double n) => 'GH₵${_format.format(n)}';
+
+Future<EstimateLine?> editEstimateLine(BuildContext context, {EstimateLine? line}) async {
+  final fields = [TextEditingController(text:line?.description ?? ''),
+    TextEditingController(text:line?.unit ?? 'No.'),
+    TextEditingController(text:line?.quantity.toString() ?? '1'),
+    TextEditingController(text:line?.materialRate.toString() ?? '0'),
+    TextEditingController(text:line?.labourRate.toString() ?? '0'),
+    TextEditingController(text:line?.notes ?? '')];
+  String? error;
+  try {
+    return await showDialog<EstimateLine>(context:context,builder:(ctx)=>StatefulBuilder(
+      builder:(ctx,refresh)=>AlertDialog(title:Text(line==null?'Add BOQ item':'Edit BOQ item'),
+        content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+          for(var i=0;i<fields.length;i++) Padding(padding:const EdgeInsets.only(bottom:10),
+            child:TextField(controller:fields[i],decoration:InputDecoration(labelText:
+              ['Description','Unit','Quantity','Material rate (GHS/unit)','Labour rate (GHS/unit)','Notes'][i]),
+              keyboardType:i>=2&&i<=4?const TextInputType.numberWithOptions(decimal:true):TextInputType.text)),
+          if(error!=null)Text(error!,style:TextStyle(color:Theme.of(ctx).colorScheme.error)),
+        ])),actions:[
+          TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
+          FilledButton(onPressed:(){
+            try {
+              final v=EstimateLine(fields[0].text.trim(),fields[1].text.trim(),
+                double.parse(fields[2].text),double.parse(fields[3].text),double.parse(fields[4].text),fields[5].text.trim());
+              Navigator.pop(ctx,v);
+            } catch(e){refresh(()=>error='Enter a description, unit and valid non-negative quantities and rates.');}
+          },child:const Text('Apply')),
+        ])));
+  } finally { for(final c in fields){c.dispose();} }
 }
 
 class BoqGeneratorScreen extends StatefulWidget {
   const BoqGeneratorScreen({super.key});
-
   @override
-  State<BoqGeneratorScreen> createState() => _BoqGeneratorScreenState();
+  State<BoqGeneratorScreen> createState()=>_BoqGeneratorScreenState();
+}
+class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
+  final _store=StorageService.instance;
+  List<Project> _projects=[];
+  Project? _project;
+  Estimate _estimate=Estimate();
+  bool _busy=true;
+  String? _error;
+  @override
+  void initState(){super.initState();_load();}
+  void _message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
+  Future<void> _load() async{
+    try{
+      final projects=await _store.getProjects();
+      final p=projects.isEmpty?null:projects.first;
+      final estimate=p==null?null:await _store.getEstimate(p.id);
+      if(mounted)setState((){_projects=projects;_project=p;_estimate=estimate??Estimate();_busy=false;_error=null;});
+    }catch(e){if(mounted)setState((){_busy=false;_error='Unable to load estimates.';});}
+  }
+  Future<void> _select(Project p) async{
+    setState(()=>_busy=true);
+    try{
+      final estimate=await _store.getEstimate(p.id)??Estimate();
+      if(mounted)setState((){_project=p;_estimate=estimate;});
+    }catch(e){_message('Could not open estimate.');}
+    finally{if(mounted)setState(()=>_busy=false);}
+  }
+  Estimate _withLines(List<EstimateLine> lines)=>Estimate(lines:lines,
+    wastePercent:_estimate.wastePercent,overheadPercent:_estimate.overheadPercent,
+    profitPercent:_estimate.profitPercent,taxPercent:_estimate.taxPercent,
+    transport:_estimate.transport,company:_estimate.company,preparedBy:_estimate.preparedBy);
+  Future<void> _save(Estimate next) async{
+    final p=_project;if(p==null||_busy)return;
+    setState(()=>_busy=true);
+    try{await _store.saveEstimate(p.id,next);
+      if(mounted)setState(()=>_estimate=next);
+    }catch(e){_message('Could not save estimate. Previous data retained.');}
+    finally{if(mounted)setState(()=>_busy=false);}
+  }
+  Future<void> _edit([int? index]) async{
+    final line=await editEstimateLine(context,line:index==null?null:_estimate.lines[index]);
+    if(line==null||!mounted)return;
+    final lines=[..._estimate.lines];
+    if(index==null){lines.add(line);}else{lines[index]=line;}
+    try{await _save(_withLines(lines));}catch(e){_message('Estimate total is outside supported range.');}
+  }
+  Future<void> _remove(int i) async{
+    final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Remove item?'),content:Text(_estimate.lines[i].description),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
+        TextButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Remove'))]));
+    if(confirmed==true&&mounted)await _save(_withLines([..._estimate.lines]..removeAt(i)));
+  }
+  Future<void> _settings() async{
+    final e=_estimate;
+    final c=[TextEditingController(text:e.company),TextEditingController(text:e.preparedBy),
+      for(final n in [e.wastePercent,e.transport,e.overheadPercent,e.profitPercent,e.taxPercent])
+        TextEditingController(text:n.toString())];
+    String? error;
+    try{
+      final next=await showDialog<Estimate>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
+        title:const Text('Estimate settings'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+          for(var i=0;i<c.length;i++)Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(
+            controller:c[i],decoration:InputDecoration(labelText:['Company name','Prepared by','Material wastage (%)',
+            'Transport (GHS)','Overhead (%)','Profit markup (%)','Combined tax (%)'][i]),
+            keyboardType:i<2?TextInputType.text:const TextInputType.numberWithOptions(decimal:true))),
+          const Text('Wastage applies to materials only. Overhead applies to direct cost including transport; profit to direct cost plus overhead; tax to the pre-tax total. Enter your applicable tax; default is zero.'),
+          if(error!=null)Text(error!,style:TextStyle(color:Theme.of(ctx).colorScheme.error)),
+        ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
+          FilledButton(onPressed:(){try{
+            Navigator.pop(ctx,Estimate(lines:e.lines,company:c[0].text.trim(),preparedBy:c[1].text.trim(),
+              wastePercent:double.parse(c[2].text),transport:double.parse(c[3].text),
+              overheadPercent:double.parse(c[4].text),profitPercent:double.parse(c[5].text),taxPercent:double.parse(c[6].text)));
+          }catch(ex){refresh(()=>error='Check the allowances and rates.');}},child:const Text('Save'))])));
+      if(next!=null&&mounted)await _save(next);
+    }finally{for(final ctrl in c){ctrl.dispose();}}
+  }
+  Future<void> _import() async{
+    final p=_project;if(p==null||_busy)return;
+    final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Import draft items?'),
+      content:const Text('Appends items from saved calculations with zero rates. Review quantities and specifications. Importing twice can create duplicates.'),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Import'))]));
+    if(yes!=true||!mounted)return;
+    try{
+      final calcs=await _store.getCalculationsForProject(p.id);
+      final added=<EstimateLine>[];
+      for(final c in calcs){
+        final o=jsonDecode(c.outputJson) as Map<String,dynamic>;
+        double qty(String key)=> (o[key] as num?)?.toDouble()??1;
+        switch(c.type){
+          case 'electrical':
+            added.add(EstimateLine('Circuit breaker - rating to verify','No.',1,0,0,'Check protection design.'));
+            break;
+          case 'cable':
+            added.add(EstimateLine('Power cable - size and length to verify','m',0,0,0,'Trial conductor only.'));
+            break;
+          case 'lighting':
+            added.add(EstimateLine('LED fitting (${o['wattsPerFitting']??18} W)','No.',qty('fittingsRequired'),0,0,'Verify lighting layout.'));
+            break;
+          case 'plumbing':
+            added.add(EstimateLine('Water pipe - size and length to verify','m',0,0,0,'Verify actual nominal pipe size.'));
+            break;
+          case 'ac':
+            added.add(EstimateLine('AC unit (${o['recommendedSizeBtu']??'verify'} BTU/h)','No.',qty('unitCount'),0,0,'Preliminary capacity; verify selection.'));
+            break;
+        }
+      }
+      if(!mounted||_project?.id!=p.id)return;
+      if(added.isEmpty){_message('No compatible calculations to import.');return;}
+      await _save(_withLines([..._estimate.lines,...added]));
+    }catch(e){_message('Could not import saved calculations.');}
+  }
+  Future<void> _library() async{
+    final picked=await Navigator.push<EstimateLine>(context,MaterialPageRoute(builder:(_)=>const PriceLibraryScreen()));
+    if(picked!=null&&mounted){
+      final line=await editEstimateLine(context,line:picked);
+      if(line!=null&&mounted){try{await _save(_withLines([..._estimate.lines,line]));}catch(e){_message('Estimate amount out of range.');}}
+    }
+  }
+  List<List<dynamic>> _summary(Estimate e)=>[
+    ['Materials',e.materials],['Labour',e.labour],['Material wastage (${e.wastePercent}%)',e.waste],
+    ['Transport',money(e.transport)],['Overhead (${e.overheadPercent}%)',e.overhead],
+    ['Profit markup (${e.profitPercent}%)',e.profit],['Before tax',e.beforeTax],
+    ['Tax (${e.taxPercent}%)',e.tax],['Grand total',e.grandTotal]];
+  // Prevent spreadsheet formula execution on user-entered text.
+  String _safeCell(String s)=>RegExp(r'^[\s]*[=+\-@]|^[\t\r\n]').hasMatch(s)?"'$s":s;
+  String _pdfText(String s)=>s.replaceAll('GH₵','GHS').replaceAll('²','2').replaceAll('³','3')
+    .replaceAll('–','-').replaceAll('—','-').replaceAll('×','x')
+    .replaceAll(RegExp(r'[^\x20-\x7E\n]'),'?');
+  Future<void> _export(bool pdf) async{
+    if(_project==null||_estimate.lines.isEmpty||_busy)return;
+    final e=_estimate,p=_project!;
+    setState(()=>_busy=true);
+    try{
+      final name='BOQ_${p.id}';
+      if(pdf){
+        final doc=pw.Document();
+        doc.addPage(pw.MultiPage(pageFormat:PdfPageFormat.a4.landscape,
+          footer:(ctx)=>pw.Align(alignment:pw.Alignment.centerRight,child:pw.Text('Page ${ctx.pageNumber}')),
+          build:(_)=>[
+          pw.Text(_pdfText(e.company.isEmpty?'Ikanos MEP ToolBox':e.company),style:pw.TextStyle(fontSize:20,fontWeight:pw.FontWeight.bold)),
+          pw.Text('Bill of quantities | GHS | Draft estimate'),
+          pw.Text('Project: ${_pdfText(p.name)}'),
+          if(e.preparedBy.isNotEmpty)pw.Text('Prepared by: ${_pdfText(e.preparedBy)}'),
+          pw.SizedBox(height:12),
+          pw.Table.fromTextArray(headers:['Description','Qty','Unit','Material/unit','Labour/unit','Amount','Notes'],
+            data:e.lines.map((l)=>[_pdfText(l.description),l.quantity.toString(),_pdfText(l.unit),
+              l.materialRate.toStringAsFixed(2),l.labourRate.toStringAsFixed(2),l.total.toStringAsFixed(2),_pdfText(l.notes)]).toList(),
+            cellStyle:const pw.TextStyle(fontSize:9),headerStyle:pw.TextStyle(fontWeight:pw.FontWeight.bold,fontSize:9)),
+          pw.SizedBox(height:12),
+          pw.Table.fromTextArray(headers:['Cost summary','GHS'],data:_summary(e).map((r)=>[r[0],(r[1] as double).toStringAsFixed(2)]).toList()),
+          pw.SizedBox(height:8),pw.Text('User-entered rates and tax. Review all quantities and engineering specifications before use.'),
+        ]));
+        await Printing.sharePdf(bytes:await doc.save(),filename:'$name.pdf');
+      }else{
+        final rows=<List<dynamic>>[
+          ['Company',_safeCell(e.company)],['Project',_safeCell(p.name)],['Prepared by',_safeCell(e.preparedBy)],
+          ['Currency','GHS'],['Description','Quantity','Unit','Material rate','Labour rate','Amount','Notes'],
+          for(final l in e.lines)[_safeCell(l.description),l.quantity,_safeCell(l.unit),l.materialRate,l.labourRate,l.total,_safeCell(l.notes)],
+          [],..._summary(e)];
+        final csv=const ListToCsvConverter().convert(rows);
+        final dir=await getTemporaryDirectory();final file=File('${dir.path}/$name.csv');
+        await file.writeAsString('\uFEFF'+csv);
+        await Share.shareXFiles([XFile(file.path)],text:'BOQ estimate (GHS)');
+      }
+    }catch(e){_message('Export failed. Try again.');}
+    finally{if(mounted)setState(()=>_busy=false);}
+  }
+  @override
+  Widget build(BuildContext context){
+    return Scaffold(appBar:AppBar(title:const Text('BOQ & costing'),actions:[
+      IconButton(tooltip:'Price library',onPressed:_busy||_project==null?null:_library,icon:const Icon(Icons.book_outlined)),
+      IconButton(tooltip:'Estimate settings',onPressed:_busy||_project==null?null:_settings,icon:const Icon(Icons.tune)),
+    ]),body:_busy?const Center(child:CircularProgressIndicator()):_error!=null?
+      Center(child:Column(mainAxisSize:MainAxisSize.min,children:[Text(_error!),TextButton(onPressed:_load,child:const Text('Retry'))])):
+      _project==null?const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Create a project in the Projects tab first.'))):
+      ListView(padding:const EdgeInsets.all(16),children:[
+        DropdownButtonFormField<Project>(value:_project,isExpanded:true,decoration:const InputDecoration(labelText:'Project'),
+          items:_projects.map((p)=>DropdownMenuItem(value:p,child:Text(p.name,overflow:TextOverflow.ellipsis))).toList(),
+          onChanged:(p){if(p!=null)_select(p);}),
+        const SizedBox(height:12),Text('Draft estimate • GHS',style:Theme.of(context).textTheme.titleLarge),
+        const Text('Rates start at zero. Enter current supplier and labour rates; verify specifications and quantities. Changes save automatically.'),
+        const SizedBox(height:12),
+        Wrap(spacing:8,runSpacing:8,children:[
+          FilledButton.icon(onPressed:()=>_edit(),icon:const Icon(Icons.add),label:const Text('Add item')),
+          OutlinedButton.icon(onPressed:_import,icon:const Icon(Icons.download),label:const Text('Import calculations')),
+          OutlinedButton.icon(onPressed:_library,icon:const Icon(Icons.book_outlined),label:const Text('Price library')),
+        ]),
+        const SizedBox(height:12),
+        for(var i=0;i<_estimate.lines.length;i++) ...[
+          Card(child:ListTile(title:Text(_estimate.lines[i].description),
+            subtitle:Text('${_estimate.lines[i].quantity} ${_estimate.lines[i].unit} • Material ${_gh(_estimate.lines[i].materialRate)}/unit • Labour ${_gh(_estimate.lines[i].labourRate)}/unit\nAmount: ${_gh(_estimate.lines[i].total)}'),
+            onTap:()=>_edit(i),trailing:IconButton(tooltip:'Remove item',onPressed:()=>_remove(i),icon:const Icon(Icons.delete_outline)))),
+          const SizedBox(height:8),
+        ],
+        if(_estimate.lines.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:12),child:Text('No BOQ items yet. Add manually or import a draft.')),
+        Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text('Cost summary',style:Theme.of(context).textTheme.titleLarge),
+          for(final r in _summary(_estimate))Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[
+            Expanded(child:Text(r[0] as String)),Text(_gh(r[1] as double),style:const TextStyle(fontWeight:FontWeight.w600))])),
+        ]))),
+        const SizedBox(height:12),
+        OutlinedButton(onPressed:_settings,child:const Text('Edit allowances, tax and report details')),
+        if(_estimate.lines.isNotEmpty)Wrap(spacing:8,children:[
+          FilledButton.icon(onPressed:()=>_export(true),icon:const Icon(Icons.picture_as_pdf),label:const Text('Share PDF')),
+          OutlinedButton.icon(onPressed:()=>_export(false),icon:const Icon(Icons.table_chart),label:const Text('Share CSV')),
+        ]),
+      ]));
+  }
 }
 
-class _BoqGeneratorScreenState extends State<BoqGeneratorScreen> {
-  List<Project> _projects = [];
-  Project? _selectedProject;
-  List<BoqItem> _boqItems = [];
-
+class PriceLibraryScreen extends StatefulWidget{
+  const PriceLibraryScreen({super.key});
   @override
-  void initState() {
-    super.initState();
-    _loadProjects();
-  }
-
-  Future<void> _loadProjects() async {
-    final projects = await StorageService.instance.getProjects();
-    setState(() {
-      _projects = projects;
-      _selectedProject = projects.isNotEmpty ? projects.first : null;
-    });
-    if (_selectedProject != null) _generateBoq();
-  }
-
-  Future<void> _generateBoq() async {
-    if (_selectedProject == null) return;
-    final calcs = await StorageService.instance.getCalculationsForProject(_selectedProject!.id);
-    final items = <BoqItem>[];
-
-    for (final c in calcs) {
-      final output = jsonDecode(c.outputJson) as Map<String, dynamic>;
-      switch (c.type) {
-        case 'electrical':
-          items.add(BoqItem(
-            'Circuit breaker — verify rating',
-            '1',
-            'No.',
-            'Unverified protection rating; review design.',
-          ));
-          items.add(BoqItem(
-            'Power cable — verify size and length',
-            '1',
-            'Run',
-            output['phaseRecommendation']?.toString() ?? '',
-          ));
-          break;
-        case 'cable':
-          items.add(BoqItem(
-            'Cable ${output['cableSize'] ?? '-'}',
-            '1',
-            'Run',
-            output['voltageDropWarning']?.toString() ?? '',
-          ));
-          break;
-        case 'lighting':
-          items.add(BoqItem(
-            'LED Light Fitting (${output['wattsPerFitting'] ?? 18} W)',
-            '${output['fittingsRequired'] ?? '-'}',
-            'No.',
-            'Estimated total ${output['estimatedWattage'] ?? '-'} W',
-          ));
-          break;
-        case 'plumbing':
-          items.add(BoqItem(
-            'Pipe — verify nominal diameter and length',
-            '1',
-            'Run',
-            output['flowEstimate']?.toString() ?? '',
-          ));
-          break;
-        case 'ac':
-          items.add(BoqItem(
-            'Air Conditioning Unit (${output['recommendedSizeBtu'] ?? '-'} BTU/h)',
-            '${output['unitCount'] ?? 1}',
-            'No.',
-            'Cooling load ${(output['coolingLoadKw'] as num?)?.toStringAsFixed(2) ?? '-'} kW',
-          ));
-          break;
-      }
-    }
-
-    if (mounted) setState(() => _boqItems = items);
-  }
-
-  Future<void> _exportPdf() async {
-    if (_boqItems.isEmpty) return;
-    final doc = pw.Document();
-    doc.addPage(
-      pw.Page(
-        build: (ctx) => pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            pw.Text('Bill of Quantities',
-                style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
-            pw.Text('Project: ${_selectedProject?.name ?? '-'}'),
-            pw.SizedBox(height: 16),
-            pw.Table.fromTextArray(
-              headers: ['Item', 'Quantity', 'Unit', 'Notes'],
-              data: _boqItems
-                  .map((e) => [e.item, e.quantity, e.unit, e.notes])
-                  .toList(),
-              cellStyle: const pw.TextStyle(fontSize: 9),
-              headerStyle: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
-              cellAlignment: pw.Alignment.centerLeft,
-            ),
-          ],
-        ),
-      ),
-    );
-    final bytes = await doc.save();
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/BOQ_${_selectedProject?.name ?? 'project'}.pdf');
-    await file.writeAsBytes(bytes);
-    await Printing.sharePdf(bytes: bytes, filename: file.path.split('/').last);
-  }
-
-  Future<void> _exportCsv() async {
-    if (_boqItems.isEmpty) return;
-    final rows = <List<String>>[
-      ['Item', 'Quantity', 'Unit', 'Notes'],
-      ..._boqItems.map((e) => [e.item, e.quantity, e.unit, e.notes]),
-    ];
-    final csv = const ListToCsvConverter().convert(rows);
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/BOQ_${_selectedProject?.name ?? 'project'}.csv');
-    await file.writeAsString(csv);
-    await Share.shareXFiles([XFile(file.path)], text: 'BOQ Export (CSV — open in Excel)');
-  }
-
+  State<PriceLibraryScreen> createState()=>_PriceLibraryScreenState();
+}
+class _PriceLibraryScreenState extends State<PriceLibraryScreen>{
+  final _store=StorageService.instance;
+  List<MapEntry<String,EstimateLine>> _prices=[];
+  bool _busy=true;
+  String? _error;
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('BOQ Generator')),
-      body: _projects.isEmpty
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'No projects with saved calculations yet.\nSave a calculation from any tool first.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            )
-          : Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: DropdownButtonFormField<Project>(
-                    value: _selectedProject,
-                    decoration: const InputDecoration(labelText: 'Project'),
-                    items: _projects
-                        .map((p) => DropdownMenuItem(value: p, child: Text(p.name)))
-                        .toList(),
-                    onChanged: (p) {
-                      setState(() => _selectedProject = p);
-                      _generateBoq();
-                    },
-                  ),
-                ),
-                Expanded(
-                  child: _boqItems.isEmpty
-                      ? const Center(child: Text('No calculations saved to this project.'))
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: _boqItems.length,
-                          itemBuilder: (context, i) {
-                            final item = _boqItems[i];
-                            return Card(
-                              margin: const EdgeInsets.only(bottom: 10),
-                              child: Padding(
-                                padding: const EdgeInsets.all(14),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(item.item,
-                                        style: const TextStyle(fontWeight: FontWeight.w600)),
-                                    const SizedBox(height: 4),
-                                    Text('Qty: ${item.quantity}  •  Unit: ${item.unit}',
-                                        style: const TextStyle(color: AppColors.midGrey, fontSize: 13)),
-                                    if (item.notes.isNotEmpty) ...[
-                                      const SizedBox(height: 4),
-                                      Text(item.notes,
-                                          style: const TextStyle(color: Colors.black54, fontSize: 12)),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-                if (_boqItems.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _exportCsv,
-                            icon: const Icon(Icons.table_chart_outlined),
-                            label: const Text('Export Excel/CSV'),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            onPressed: _exportPdf,
-                            icon: const Icon(Icons.picture_as_pdf_outlined),
-                            label: const Text('Export PDF'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-    );
+  void initState(){super.initState();_load();}
+  Future<void> _load() async{
+    try{final rows=await _store.getPrices();
+      if(mounted)setState((){_prices=rows;_busy=false;_error=null;});
+    }catch(e){if(mounted)setState((){_busy=false;_error='Unable to load price library.';});}
   }
+  Future<void> _edit([MapEntry<String,EstimateLine>? entry]) async{
+    final line=await editEstimateLine(context,line:entry?.value);
+    if(line==null||!mounted)return;
+    setState(()=>_busy=true);
+    try{await _store.savePrice(entry?.key??const Uuid().v4(),line);await _load();}
+    catch(e){if(mounted)setState((){_busy=false;_error='Could not save price.';});}
+  }
+  Future<void> _delete(String id) async{
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Delete saved rate?'),
+      content:const Text('Existing estimates will not change.'),actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Delete'))]));
+    if(ok!=true||!mounted)return;
+    setState(()=>_busy=true);
+    try{await _store.deletePrice(id);await _load();}
+    catch(e){if(mounted)setState((){_busy=false;_error='Could not delete price.';});}
+  }
+  @override
+  Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Offline price library')),
+    floatingActionButton:FloatingActionButton(onPressed:_busy?null:()=>_edit(),child:const Icon(Icons.add)),
+    body:_busy?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.fromLTRB(16,16,16,80),children:[
+      if(_error!=null)Text(_error!),
+      const Text('Save your supplier and labour rates. Tap an entry to use it in a BOQ. Existing estimates keep their original rates.'),
+      const SizedBox(height:12),
+      if(_prices.isEmpty)const Text('No rates saved. Use + to add one.'),
+      for(final entry in _prices)Card(child:ListTile(title:Text(entry.value.description),
+        subtitle:Text('Material ${_gh(entry.value.materialRate)} • Labour ${_gh(entry.value.labourRate)} / ${entry.value.unit}'),
+        onTap:()=>Navigator.pop(context,entry.value),trailing:PopupMenuButton<String>(
+          onSelected:(v){if(v=='edit'){_edit(entry);}else{_delete(entry.key);}},
+          itemBuilder:(_)=>const [PopupMenuItem(value:'edit',child:Text('Edit')),PopupMenuItem(value:'delete',child:Text('Delete'))]))),
+    ]));
 }

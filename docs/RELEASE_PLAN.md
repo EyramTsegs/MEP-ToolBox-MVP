@@ -4,3 +4,6 @@ Keep the app offline-first. This increment improves preliminary calculations and
 
 ## Increment 2
 Searchable discipline catalogue; eight new offline calculation screens with formulas, assumptions, validation and project saving; calculation record viewing and copying. The new tools are not automatic BOQ quantity inputs. Automated tests are added but require a Flutter build environment.
+
+## Increment 3: BOQ and costing
+One autosaved estimate per project; manual items or draft calculation import, editable material/labour rates, local reusable price library, configurable waste/transport/overhead/profit/combined tax, multi-page PDF and spreadsheet-compatible CSV. Default tax and rates are zero; no Ghana tax compliance claim. Existing estimates retain snapshots of library rates. SQLite v1 to v2 migration requires device testing. PDF currently uses ASCII-compatible text (unsupported characters are replaced); CSV retains Unicode. Native XLSX and logo assets are deferred. Imported cable/pipe quantities require manual measurement. Run tests and verify export and migration on Android.

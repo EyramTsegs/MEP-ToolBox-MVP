@@ -1,3 +1,5 @@
+import 'dart:convert';
+import '../models/estimate.dart';
 import 'dart:async';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
@@ -23,7 +25,10 @@ class StorageService {
     final path = join(dbPath, 'mep_toolbox.db');
     return openDatabase(
       path,
-      version: 1,
+      version: 2,
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) await _createEstimateTables(db);
+      },
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE projects (
@@ -44,8 +49,37 @@ class StorageService {
             FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE
           )
         ''');
+        await _createEstimateTables(db);
       },
     );
+  }
+
+  Future<void> _createEstimateTables(Database db) async {
+    await db.execute('CREATE TABLE estimates (project_id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
+    await db.execute('CREATE TABLE price_library (id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
+  }
+
+  Future<Estimate?> getEstimate(String projectId) async {
+    final db = await database;
+    final rows = await db.query('estimates', where: 'project_id = ?', whereArgs: [projectId]);
+    return rows.isEmpty ? null : Estimate.fromJson(jsonDecode(rows.first['payload'] as String) as Map<String,dynamic>);
+  }
+  Future<void> saveEstimate(String projectId, Estimate value) async {
+    final db = await database;
+    await db.insert('estimates', {'project_id':projectId,'payload':jsonEncode(value.toJson())}, conflictAlgorithm:ConflictAlgorithm.replace);
+  }
+  Future<List<MapEntry<String,EstimateLine>>> getPrices() async {
+    final db = await database;
+    final rows = await db.query('price_library',orderBy:'id');
+    return rows.map((r)=>MapEntry(r['id'] as String,EstimateLine.fromJson(jsonDecode(r['payload'] as String) as Map<String,dynamic>))).toList();
+  }
+  Future<void> savePrice(String id, EstimateLine line) async {
+    final db = await database;
+    await db.insert('price_library',{'id':id,'payload':jsonEncode(line.toJson())},conflictAlgorithm:ConflictAlgorithm.replace);
+  }
+  Future<void> deletePrice(String id) async {
+    final db=await database;
+    await db.delete('price_library',where:'id = ?',whereArgs:[id]);
   }
 
   // ---------- Projects ----------
@@ -64,8 +98,11 @@ class StorageService {
 
   Future<void> deleteProject(String id) async {
     final db = await database;
-    await db.delete('calculations', where: 'project_id = ?', whereArgs: [id]);
-    await db.delete('projects', where: 'id = ?', whereArgs: [id]);
+    await db.transaction((txn) async {
+      await txn.delete('estimates', where: 'project_id = ?', whereArgs: [id]);
+      await txn.delete('calculations', where: 'project_id = ?', whereArgs: [id]);
+      await txn.delete('projects', where: 'id = ?', whereArgs: [id]);
+    });
   }
 
   // ---------- Calculations ----------
