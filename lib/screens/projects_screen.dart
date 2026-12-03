@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
@@ -23,7 +25,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
   Future<void> _load() async {
     final projects = await StorageService.instance.getProjects();
-    setState(() => _projects = projects);
+    if (mounted) setState(() => _projects = projects);
   }
 
   Future<void> _createProject() async {
@@ -172,7 +174,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
   Future<void> _load() async {
     final calcs = await StorageService.instance.getCalculationsForProject(widget.project.id);
-    setState(() => _calcs = calcs);
+    if (mounted) setState(() => _calcs = calcs);
   }
 
   IconData _iconFor(String type) {
@@ -210,6 +212,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                     title: Text(
                         '${c.type[0].toUpperCase()}${c.type.substring(1)} Calculation'),
                     subtitle: Text(DateFormat.yMMMd().add_jm().format(c.createdAt)),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CalculationDetailScreen(record: c))),
                     trailing: IconButton(
                       icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
                       onPressed: () async {
@@ -223,4 +226,27 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             ),
     );
   }
+}
+
+class CalculationDetailScreen extends StatelessWidget {
+ final CalculationRecord record;
+ const CalculationDetailScreen({super.key,required this.record});
+ String pretty(String raw){
+  try{return const JsonEncoder.withIndent('  ').convert(jsonDecode(raw));}
+  catch(_){return raw;}
+ }
+ @override
+ Widget build(BuildContext context){
+  final input=pretty(record.inputJson),output=pretty(record.outputJson);
+  return Scaffold(appBar:AppBar(title:Text(record.type),actions:[
+    IconButton(tooltip:'Copy calculation',icon:const Icon(Icons.copy),onPressed:() async {
+      await Clipboard.setData(ClipboardData(text:'${record.type}\nInputs\n$input\nResults\n$output'));
+      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Calculation copied.')));
+    })]),body:ListView(padding:const EdgeInsets.all(16),children:[
+    Text('Inputs',style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:8),SelectableText(input),
+    const SizedBox(height:20),Text('Results',style:Theme.of(context).textTheme.titleLarge),
+    const SizedBox(height:8),SelectableText(output),
+    const SizedBox(height:16),const Text('Saved results reflect the original calculation and assumptions. Verify before use.')
+  ]));
+ }
 }

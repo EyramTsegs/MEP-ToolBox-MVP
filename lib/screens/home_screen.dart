@@ -1,96 +1,36 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
-import '../widgets/tool_card.dart';
-import 'electrical_load_screen.dart';
-import 'cable_sizing_screen.dart';
-import 'lighting_design_screen.dart';
-import 'plumbing_sizing_screen.dart';
-import 'ac_calculator_screen.dart';
-import 'boq_generator_screen.dart';
+import 'tool_catalog.dart';
+import 'tools_screen.dart';
 import 'projects_screen.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final tools = <_ToolItem>[
-      _ToolItem('Electrical Load\nCalculator', Icons.electrical_services,
-          (ctx) => const ElectricalLoadScreen()),
-      _ToolItem('Cable Sizing\nTool', Icons.cable, (ctx) => const CableSizingScreen()),
-      _ToolItem('Lighting Design\nTool', Icons.lightbulb_outline,
-          (ctx) => const LightingDesignScreen()),
-      _ToolItem('Plumbing Sizing\nTool', Icons.plumbing, (ctx) => const PlumbingSizingScreen()),
-      _ToolItem('Air Conditioning\nCalculator', Icons.ac_unit, (ctx) => const AcCalculatorScreen()),
-      _ToolItem('BOQ\nGenerator', Icons.receipt_long, (ctx) => const BoqGeneratorScreen()),
-      _ToolItem('Saved\nProjects', Icons.folder_open, (ctx) => const ProjectsScreen()),
-    ];
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('MEP Toolbox'),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.deepBlue, AppColors.primaryBlue],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('MEP Toolbox',
-                      style: TextStyle(
-                          color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
-                  SizedBox(height: 4),
-                  Text('Fast Engineering Calculations',
-                      style: TextStyle(color: Colors.white70, fontSize: 14)),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text('Tools', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 12),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: tools.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 14,
-                crossAxisSpacing: 14,
-                childAspectRatio: 1.0,
-              ),
-              itemBuilder: (context, i) {
-                final tool = tools[i];
-                return ToolCard(
-                  icon: tool.icon,
-                  title: tool.title,
-                  onTap: () => Navigator.push(
-                      context, MaterialPageRoute(builder: tool.builder)),
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ToolItem {
-  final String title;
-  final IconData icon;
-  final WidgetBuilder builder;
-  _ToolItem(this.title, this.icon, this.builder);
+ const HomeScreen({super.key});
+ @override
+ Widget build(BuildContext context){
+  return Scaffold(appBar:AppBar(title:const Text('Ikanos MEP ToolBox')),
+   body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
+    Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(
+      gradient:const LinearGradient(colors:[AppColors.deepBlue,AppColors.primaryBlue]),
+      borderRadius:BorderRadius.circular(16)),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+       Text('MEP ToolBox',style:TextStyle(color:Colors.white,fontSize:26,fontWeight:FontWeight.bold)),
+       SizedBox(height:8),Text('Offline engineering calculations and project estimates',style:TextStyle(color:Colors.white70)),
+       SizedBox(height:12),Text('No account required',style:TextStyle(color:Colors.white)),
+      ])),
+    const SizedBox(height:16),
+    Card(child:ListTile(leading:const Icon(Icons.folder_open),title:const Text('Saved projects'),
+      subtitle:const Text('Open calculations and project records'),trailing:const Icon(Icons.chevron_right),
+      onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ProjectsScreen())))),
+    const SizedBox(height:20),Text('Engineering disciplines',style:Theme.of(context).textTheme.titleLarge),
+    const SizedBox(height:12),
+    for(final c in categories.entries)...[
+      Card(child:ListTile(leading:CircleAvatar(child:Icon(c.value)),title:Text(c.key),
+        subtitle:Text('${toolCatalog.where((t)=>t.category==c.key).length} tools'),
+        trailing:const Icon(Icons.chevron_right),
+        onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ToolsScreen(initialCategory:c.key))))),
+      const SizedBox(height:8),
+    ],
+    const SizedBox(height:8),const Text('Preliminary estimates only. Verify final engineering designs and applicable requirements.'),
+   ])));
+ }
 }

@@ -15,7 +15,7 @@ class MepToolboxApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'MEP Toolbox',
+      title: 'Ikanos MEP ToolBox',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.theme,
       home: const RootShell(),
@@ -33,11 +33,12 @@ class RootShell extends StatefulWidget {
 class _RootShellState extends State<RootShell> {
   int _index = 0;
 
-  final _screens = const [
-    HomeScreen(),
-    ToolsScreen(),
-    ProjectsScreen(),
-    SettingsScreen(),
+  int _projectRefresh = 0;
+  List<Widget> get _screens => [
+    const HomeScreen(),
+    const ToolsScreen(),
+    ProjectsScreen(key: ValueKey(_projectRefresh)),
+    const SettingsScreen(),
   ];
 
   @override
@@ -46,7 +47,7 @@ class _RootShellState extends State<RootShell> {
       body: IndexedStack(index: _index, children: _screens),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _index,
-        onTap: (i) => setState(() => _index = i),
+        onTap: (i) => setState(() { if (i == 2 && _index != 2) _projectRefresh++; _index = i; }),
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home), label: 'Home'),
           BottomNavigationBarItem(icon: Icon(Icons.build_outlined), activeIcon: Icon(Icons.build), label: 'Tools'),
