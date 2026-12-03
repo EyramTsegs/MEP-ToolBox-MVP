@@ -1,0 +1,36 @@
+name: Android beta
+on:
+  push:
+    branches: ['development/v1.0']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  beta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.7'
+          channel: stable
+      - name: Prepare Android and offline report assets
+        run: bash scripts/prepare_android.sh
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter test
+      - name: Build Android debug beta
+        run: |
+          flutter build apk --debug
+          cp build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/MEP-ToolBox-beta.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MEP-ToolBox-beta
+          path: build/app/outputs/flutter-apk/MEP-ToolBox-beta.apk
+          if-no-files-found: error
+          retention-days: 14
