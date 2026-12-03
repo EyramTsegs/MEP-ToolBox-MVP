@@ -1,0 +1,30 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mep_toolbox/utils/advanced_calculators.dart';
+void main(){
+ test('capacity',(){expect(AdvancedCalculators.capacity(80,.8,80)['kvaRating'],125);});
+ test('invalid power factor',(){expect(()=>AdvancedCalculators.capacity(80,1.1,80),throwsArgumentError);});
+ test('power factor correction',(){expect(AdvancedCalculators.powerFactor(100,.8,1)['kvar'],closeTo(75,1e-9));});
+ test('target below existing rejected',(){expect(()=>AdvancedCalculators.powerFactor(100,.9,.8),throwsArgumentError);});
+ test('battery',(){expect(AdvancedCalculators.battery(2,2,48,100,100,20)['capacityAh'],closeTo(100,1e-9));});
+ test('phase balance',(){expect(AdvancedCalculators.phaseBalance(10,20,30)['maxDeviation'],50);});
+ test('balanced phases',(){expect(AdvancedCalculators.phaseBalance(20,20,20)['maxDeviation'],0);});
+ test('derating',(){expect(AdvancedCalculators.cableCapacity(100,80,75,100,50)['derated'],closeTo(60,1e-9));});
+ test('breaker check',(){expect(AdvancedCalculators.breakerCheck(20,25,24)['screenPass'],0);expect(AdvancedCalculators.breakerCheck(20,25,30)['screenPass'],1);});
+ test('pipe losses',(){final v=AdvancedCalculators.pipeLoss(1,25,10,.02,2);expect(v['velocity'],closeTo(2.03718,1e-5));expect(v['pressure'],closeTo(20.7506,.001));});
+ test('pump head',(){expect(AdvancedCalculators.pumpHead(10,5,98.0665,0)['head'],closeTo(25,1e-8));});
+ test('heater',(){expect(AdvancedCalculators.heater(100,30,1,100)['power'],closeTo(3.4883333,1e-6));});
+ test('chilled water',(){expect(AdvancedCalculators.chilledWater(41.86,5)['litres'],closeTo(2,1e-8));});
+ test('duct pressure',(){expect(AdvancedCalculators.ductLoss(3600,.5,500,10,.02,1,1.2)['pressure'],closeTo(3.36,1e-8));});
+ test('fan power',(){expect(AdvancedCalculators.fanPower(3600,500,50)['inputPower'],1);});
+ test('lighting energy',(){expect(AdvancedCalculators.lightingEnergy(10,20,5,10,2)['cost'],20);});
+ test('outdoor lighting',(){expect(AdvancedCalculators.outdoorLighting(100,20,1000,50,80)['count'],5);});
+ test('material purchase',(){expect(AdvancedCalculators.materialQuantity(10,2,10,6)['purchase'],24);});
+ test('gradient',(){expect(AdvancedCalculators.drainageSlope(10,100)['percent'],1);});
+ test('AC energy',(){expect(AdvancedCalculators.acEnergy(6,3,8,30,1)['energy'],480);});
+ test('fire demand',(){expect(AdvancedCalculators.fireDemand(5,100,50)['total'],550);});
+ test('fire storage',(){expect(AdvancedCalculators.fireStorage(500,60,25)['gross'],40);});
+ test('fire pump conversion',(){expect(AdvancedCalculators.firePump(600,20,80)['input'],closeTo(2.4516625,1e-8));});
+ test('extinguisher inventory',(){expect(AdvancedCalculators.extinguisherInventory(5,3)['shortfall'],2);});
+ test('pressure conversion',(){expect(AdvancedCalculators.pressureConversion(100)['bar'],1);});
+ test('reject zero efficiency',(){expect(()=>AdvancedCalculators.fanPower(3600,500,0),throwsArgumentError);});
+}
