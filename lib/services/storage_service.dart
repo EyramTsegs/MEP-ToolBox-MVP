@@ -1,3 +1,5 @@
+import 'package:uuid/uuid.dart';
+import '../models/backup.dart';
 import 'dart:convert';
 import '../models/estimate.dart';
 import 'dart:async';
@@ -25,9 +27,10 @@ class StorageService {
     final path = join(dbPath, 'mep_toolbox.db');
     return openDatabase(
       path,
-      version: 2,
+      version: 3,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createEstimateTables(db);
+        if (oldVersion < 3) await _upgradeProjects(db);
       },
       onCreate: (db, version) async {
         await db.execute('''
@@ -50,10 +53,75 @@ class StorageService {
           )
         ''');
         await _createEstimateTables(db);
+        await _upgradeProjects(db);
       },
     );
   }
 
+  Future<void> _upgradeProjects(Database db) async {
+    for(final col in ['client','location','reference','notes']){
+      await db.execute("ALTER TABLE projects ADD COLUMN $col TEXT NOT NULL DEFAULT ''");
+    }
+    for(final col in ['building','floor','room','label']){
+      await db.execute("ALTER TABLE calculations ADD COLUMN $col TEXT NOT NULL DEFAULT ''");
+    }
+    await db.execute('CREATE TABLE app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+  }
+  Future<Map<String,String>> getCompany() async {
+    final db=await database;
+    final rows=await db.query('app_settings');
+    return {for(final row in rows) row['key'] as String:row['value'] as String};
+  }
+  Future<void> saveCompany(Map<String,String> values) async {
+    final db=await database;
+    await db.transaction((txn) async {
+      for(final e in values.entries){
+        await txn.insert('app_settings',{'key':e.key,'value':e.value},conflictAlgorithm:ConflictAlgorithm.replace);
+      }
+    });
+  }
+  Future<void> duplicateProject(Project source) async {
+    final db=await database;
+    await db.transaction((txn) async {
+      final id=const Uuid().v4();
+      await txn.insert('projects',{...source.toMap(),'id':id,'name':'${source.name} (copy)','created_at':DateTime.now().toIso8601String()});
+      for(final row in await txn.query('calculations',where:'project_id = ?',whereArgs:[source.id])){
+        await txn.insert('calculations',{...row,'id':const Uuid().v4(),'project_id':id});
+      }
+      for(final row in await txn.query('estimates',where:'project_id = ?',whereArgs:[source.id])){
+        await txn.insert('estimates',{...row,'project_id':id});
+      }
+    });
+  }
+  Future<String> exportBackup() async {
+    final db=await database;
+    return db.transaction((txn) async => jsonEncode({
+      'format':'ikanos-mep-backup','version':1,'exported_at':DateTime.now().toIso8601String(),
+      'projects':await txn.query('projects'),'calculations':await txn.query('calculations'),
+      'estimates':[for(final row in await txn.query('estimates')) {'project_id':row['project_id'],'estimate':jsonDecode(row['payload'] as String)}],
+      'prices':[for(final row in await txn.query('price_library')) jsonDecode(row['payload'] as String)]
+    }));
+  }
+  /// Merge as independent copies; existing project data is never overwritten.
+  Future<void> restoreBackup(BackupData data) async {
+    final db=await database;
+    await db.transaction((txn) async {
+      final ids=<String,String>{};
+      for(final p in data.projects){
+        final id=const Uuid().v4();ids[p.id]=id;
+        await txn.insert('projects',{...p.toMap(),'id':id,'name':'${p.name} (restored)'});
+      }
+      for(final c in data.calculations){
+        await txn.insert('calculations',{...c.toMap(),'id':const Uuid().v4(),'project_id':ids[c.projectId]!});
+      }
+      for(final e in data.estimates.entries){
+        await txn.insert('estimates',{'project_id':ids[e.key]!,'payload':jsonEncode(e.value.toJson())});
+      }
+      for(final p in data.prices){
+        await txn.insert('price_library',{'id':const Uuid().v4(),'payload':jsonEncode(p.toJson())});
+      }
+    });
+  }
   Future<void> _createEstimateTables(Database db) async {
     await db.execute('CREATE TABLE estimates (project_id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
     await db.execute('CREATE TABLE price_library (id TEXT PRIMARY KEY, payload TEXT NOT NULL)');

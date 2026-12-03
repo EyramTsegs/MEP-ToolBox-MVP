@@ -1,3 +1,5 @@
+import 'backup_screen.dart';
+import 'company_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../theme.dart';
@@ -55,6 +57,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 16),
+          Card(child:ListTile(leading:const Icon(Icons.business),title:const Text('Company profile'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CompanyScreen())))),
+          const SizedBox(height:10),
+          Card(child:ListTile(leading:const Icon(Icons.backup),title:const Text('Backup & restore'),subtitle:const Text('Export or import your local project data'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const BackupScreen())))),
+          const SizedBox(height:10),
           const Card(
             child: ListTile(
               leading: Icon(Icons.wifi_off_outlined, color: AppColors.midGrey),

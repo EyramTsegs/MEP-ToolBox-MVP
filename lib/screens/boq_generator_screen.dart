@@ -61,18 +61,19 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
   @override
   void initState(){super.initState();_load();}
   void _message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
+  Future<Estimate> _newEstimate() async {final c=await _store.getCompany();return Estimate(company:c['company']??'',preparedBy:c['preparedBy']??'');}
   Future<void> _load() async{
     try{
       final projects=await _store.getProjects();
       final p=projects.isEmpty?null:projects.first;
-      final estimate=p==null?null:await _store.getEstimate(p.id);
+      final estimate=p==null?null:(await _store.getEstimate(p.id)??await _newEstimate());
       if(mounted)setState((){_projects=projects;_project=p;_estimate=estimate??Estimate();_busy=false;_error=null;});
     }catch(e){if(mounted)setState((){_busy=false;_error='Unable to load estimates.';});}
   }
   Future<void> _select(Project p) async{
     setState(()=>_busy=true);
     try{
-      final estimate=await _store.getEstimate(p.id)??Estimate();
+      final estimate=await _store.getEstimate(p.id)??await _newEstimate();
       if(mounted)setState((){_project=p;_estimate=estimate;});
     }catch(e){_message('Could not open estimate.');}
     finally{if(mounted)setState(()=>_busy=false);}

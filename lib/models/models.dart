@@ -2,12 +2,14 @@ class Project {
   final String id;
   final String name;
   final String type; // residential / commercial
+  final String client, location, reference, notes;
   final DateTime createdAt;
 
   Project({
     required this.id,
     required this.name,
     required this.type,
+    this.client = '', this.location = '', this.reference = '', this.notes = '',
     required this.createdAt,
   });
 
@@ -15,6 +17,7 @@ class Project {
         'id': id,
         'name': name,
         'type': type,
+        'client':client, 'location':location, 'reference':reference, 'notes':notes,
         'created_at': createdAt.toIso8601String(),
       };
 
@@ -22,6 +25,8 @@ class Project {
         id: map['id'] as String,
         name: map['name'] as String,
         type: map['type'] as String,
+        client:map['client'] as String? ?? '', location:map['location'] as String? ?? '',
+        reference:map['reference'] as String? ?? '', notes:map['notes'] as String? ?? '',
         createdAt: DateTime.parse(map['created_at'] as String),
       );
 }
@@ -32,6 +37,7 @@ class CalculationRecord {
   final String type; // electrical, cable, lighting, plumbing, ac
   final String inputJson;
   final String outputJson;
+  final String building, floor, room, label;
   final DateTime createdAt;
 
   CalculationRecord({
@@ -40,6 +46,7 @@ class CalculationRecord {
     required this.type,
     required this.inputJson,
     required this.outputJson,
+    this.building = '', this.floor = '', this.room = '', this.label = '',
     required this.createdAt,
   });
 
@@ -49,6 +56,7 @@ class CalculationRecord {
         'type': type,
         'input_data': inputJson,
         'output_data': outputJson,
+        'building':building, 'floor':floor, 'room':room, 'label':label,
         'created_at': createdAt.toIso8601String(),
       };
 
@@ -58,6 +66,8 @@ class CalculationRecord {
         type: map['type'] as String,
         inputJson: map['input_data'] as String,
         outputJson: map['output_data'] as String,
+        building:map['building'] as String? ?? '', floor:map['floor'] as String? ?? '',
+        room:map['room'] as String? ?? '', label:map['label'] as String? ?? '',
         createdAt: DateTime.parse(map['created_at'] as String),
       );
 }

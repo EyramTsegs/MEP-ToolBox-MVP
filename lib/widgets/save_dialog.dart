@@ -13,12 +13,17 @@ Future<void> showSaveCalculationDialog(
   required Map<String, dynamic> outputData,
 }) async {
   final projects = await StorageService.instance.getProjects();
+  if (!context.mounted) return;
   String? selectedProjectId = projects.isNotEmpty ? projects.first.id : null;
   final newProjectController = TextEditingController();
+  final locationFields = [for(var i=0;i<4;i++) TextEditingController()];
+  bool saving=false;
+  String? error;
   String newProjectType = 'residential';
   bool creatingNew = projects.isEmpty;
 
-  await showDialog(
+  try { await showDialog(
+    barrierDismissible: false,
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) => AlertDialog(
@@ -77,17 +82,22 @@ Future<void> showSaveCalculationDialog(
                   onChanged: (v) => setState(() => newProjectType = v!),
                 ),
               ],
+              for(var i=0;i<locationFields.length;i++) Padding(padding:const EdgeInsets.only(top:10),child:TextField(controller:locationFields[i],decoration:InputDecoration(labelText:['Calculation label (optional)','Building','Floor','Room'][i]))),
+              if(error!=null)Text(error!),
             ],
           ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
+            onPressed: saving ? null : () => Navigator.pop(ctx),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(minimumSize: const Size(100, 44)),
-            onPressed: () async {
+            onPressed: saving ? null : () async {
+              if(creatingNew && newProjectController.text.trim().isEmpty){setState(()=>error='Enter a project name.');return;}
+              setState((){saving=true;error=null;});
+              try {
               String projectId;
               if (creatingNew) {
                 if (newProjectController.text.trim().isEmpty) return;
@@ -110,6 +120,7 @@ Future<void> showSaveCalculationDialog(
                 type: calcType,
                 inputJson: jsonEncode(inputData),
                 outputJson: jsonEncode(outputData),
+                label:locationFields[0].text.trim(), building:locationFields[1].text.trim(), floor:locationFields[2].text.trim(), room:locationFields[3].text.trim(),
                 createdAt: DateTime.now(),
               );
               await StorageService.instance.saveCalculation(calc);
@@ -120,11 +131,12 @@ Future<void> showSaveCalculationDialog(
                   const SnackBar(content: Text('Calculation saved.')),
                 );
               }
+              }catch(e){if(ctx.mounted)setState((){saving=false;error='Unable to save calculation.';});}
             },
             child: const Text('Save'),
           ),
         ],
       ),
     ),
-  );
+  ); } finally {newProjectController.dispose();for(final c in locationFields){c.dispose();}}
 }
