@@ -28,7 +28,7 @@ jobs:
         run: |
           flutter build apk --debug
           cp build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/MEP-ToolBox-beta.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: MEP-ToolBox-beta
           path: build/app/outputs/flutter-apk/MEP-ToolBox-beta.apk
