@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../utils/calculators.dart';
 import '../widgets/result_card.dart';
+import '../widgets/space_picker.dart';
 import '../widgets/save_dialog.dart';
 
 class ElectricalLoadScreen extends StatefulWidget {
@@ -11,6 +12,7 @@ class ElectricalLoadScreen extends StatefulWidget {
 }
 
 class _ElectricalLoadScreenState extends State<ElectricalLoadScreen> {
+  String _category='Residential', _room='';
   final _lightingCtrl = TextEditingController();
   final _socketCtrl = TextEditingController();
   final _acCtrl = TextEditingController();
@@ -90,6 +92,7 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            SpacePicker(onChanged:(category,room)=>setState((){_category=category;_room=room;_result=null;})),
             TextField(
               controller: _lightingCtrl,
               onChanged: (_) { if (_result != null) setState(() => _result = null); },
@@ -162,6 +165,7 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen> {
                   context,
                   calcType: 'electrical',
                   inputData: {
+                    'buildingCategory':_category,'roomType':_room,
                     'powerFactor': _pfCtrl.text,
                     'lightingW': _lightingCtrl.text,
                     'sockets': _socketCtrl.text,

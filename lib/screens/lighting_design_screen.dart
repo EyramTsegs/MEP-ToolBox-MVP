@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../utils/calculators.dart';
+import '../utils/space_catalog.dart';
+import '../widgets/space_picker.dart';
 import '../widgets/result_card.dart';
 import '../widgets/save_dialog.dart';
 
@@ -11,18 +13,9 @@ class LightingDesignScreen extends StatefulWidget {
 }
 
 class _LightingDesignScreenState extends State<LightingDesignScreen> {
-  String _roomType = 'office';
+  String _roomType = '', _category='Residential';
   final _areaCtrl = TextEditingController();
-  double _lux = 300;
-
-  final Map<String, double> _luxPresets = const {
-    'Corridor (100 lux)': 100,
-    'Bedroom (150 lux)': 150,
-    'Warehouse (200 lux)': 200,
-    'Shop (300 lux)': 300,
-    'Office (500 lux)': 500,
-  };
-
+  final _luxCtrl=TextEditingController();
   Map<String, dynamic>? _result;
 
   final _lumensCtrl = TextEditingController(text: '3000');
@@ -32,6 +25,7 @@ class _LightingDesignScreenState extends State<LightingDesignScreen> {
   @override
   void dispose() {
     _areaCtrl.dispose();
+    _luxCtrl.dispose();
     _lumensCtrl.dispose();
     _wattsCtrl.dispose();
     _ufCtrl.dispose();
@@ -67,7 +61,7 @@ class _LightingDesignScreenState extends State<LightingDesignScreen> {
       _result = Calculators.lightingDesign(
         roomType: _roomType,
         areaSqm: area,
-        luxLevel: _lux,
+        luxLevel: double.tryParse(_luxCtrl.text) ?? double.nan,
         lumensPerFitting: double.parse(_lumensCtrl.text),
         wattsPerFitting: double.parse(_wattsCtrl.text),
         utilisationFactor: double.parse(_ufCtrl.text),
@@ -88,19 +82,8 @@ class _LightingDesignScreenState extends State<LightingDesignScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            DropdownButtonFormField<String>(
-              initialValue: _roomType,
-              decoration: const InputDecoration(labelText: 'Room Type'),
-              items: const [
-                DropdownMenuItem(value: 'office', child: Text('Office')),
-                DropdownMenuItem(value: 'bedroom', child: Text('Bedroom')),
-                DropdownMenuItem(value: 'shop', child: Text('Shop')),
-                DropdownMenuItem(value: 'warehouse', child: Text('Warehouse')),
-                DropdownMenuItem(value: 'corridor', child: Text('Corridor')),
-              ],
-              onChanged: (v) => setState(() { _roomType = v ?? 'office'; _result = null; }),
-            ),
-            const SizedBox(height: 12),
+            SpacePicker(onChanged:(category,room)=>setState((){_category=category;_roomType=room;_luxCtrl.text=illustrativeLux[room]?.toString()??'';_result=null;})),
+            const SizedBox(height:12),
             TextField(
               controller: _areaCtrl,
               onChanged: (_) { if (_result != null) setState(() => _result = null); },
@@ -108,14 +91,8 @@ class _LightingDesignScreenState extends State<LightingDesignScreen> {
               decoration: const InputDecoration(labelText: 'Area (m²)'),
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<double>(
-              initialValue: _lux,
-              decoration: const InputDecoration(labelText: 'Lux Level'),
-              items: _luxPresets.entries
-                  .map((e) => DropdownMenuItem(value: e.value, child: Text(e.key)))
-                  .toList(),
-              onChanged: (v) => setState(() { _lux = v ?? 300; _result = null; }),
-            ),
+            TextField(controller:_luxCtrl,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Target illuminance (lux)'),onChanged:(_)=>setState(()=>_result=null)),
+            const Text('Room suggestions are illustrative, not Ghanaian code minima. Verify the task plane, applicable guidance and outdoor uniformity.'),
             TextField(controller: _lumensCtrl,
               onChanged: (_) { if (_result != null) setState(() => _result = null); }, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Lumens per fitting')),
             const SizedBox(height: 12),
@@ -153,9 +130,9 @@ class _LightingDesignScreenState extends State<LightingDesignScreen> {
                   calcType: 'lighting',
                   inputData: {
                     'lumens': _lumensCtrl.text, 'watts': _wattsCtrl.text, 'uf': _ufCtrl.text, 'mf': _mfCtrl.text,
-                    'roomType': _roomType,
+                    'buildingCategory':_category,'roomType': _roomType,
                     'area': _areaCtrl.text,
-                    'lux': _lux,
+                    'lux': double.parse(_luxCtrl.text),
                   },
                   outputData: _result!,
                 ),

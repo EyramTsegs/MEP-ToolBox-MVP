@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../utils/calculators.dart';
 import '../widgets/result_card.dart';
+import '../widgets/space_picker.dart';
 import '../widgets/save_dialog.dart';
 
 class CableSizingScreen extends StatefulWidget {
@@ -11,6 +12,7 @@ class CableSizingScreen extends StatefulWidget {
 }
 
 class _CableSizingScreenState extends State<CableSizingScreen> {
+  String _category='Residential', _room='';
   final _ampsCtrl = TextEditingController();
   final _distanceCtrl = TextEditingController();
   String _installationType = 'conduit';
@@ -76,6 +78,7 @@ class _CableSizingScreenState extends State<CableSizingScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            SpacePicker(onChanged:(category,room)=>setState((){_category=category;_room=room;_result=null;})),
             TextField(
               controller: _ampsCtrl,
               onChanged: (_) { if (_result != null) setState(() => _result = null); },
@@ -141,6 +144,7 @@ class _CableSizingScreenState extends State<CableSizingScreen> {
                   context,
                   calcType: 'cable',
                   inputData: {
+                    'buildingCategory':_category,'roomType':_room,
                     'areaMm2': _areaCtrl.text, 'dropLimit': _dropCtrl.text, 'voltage': _voltage,
                     'amps': _ampsCtrl.text,
                     'distance': _distanceCtrl.text,

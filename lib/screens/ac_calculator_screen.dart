@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../utils/calculators.dart';
+import '../utils/space_catalog.dart';
+import '../widgets/space_picker.dart';
 import '../widgets/result_card.dart';
 import '../widgets/save_dialog.dart';
 
@@ -11,7 +13,7 @@ class AcCalculatorScreen extends StatefulWidget {
 }
 
 class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
-  String _roomType = 'office';
+  String _roomType = '', _category='Residential';
   final _areaCtrl = TextEditingController();
   final _heightCtrl = TextEditingController(text: '2.7');
   final _occupantsCtrl = TextEditingController(text: '1');
@@ -72,19 +74,8 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            DropdownButtonFormField<String>(
-              initialValue: _roomType,
-              decoration: const InputDecoration(labelText: 'Room Type'),
-              items: const [
-                DropdownMenuItem(value: 'office', child: Text('Office')),
-                DropdownMenuItem(value: 'bedroom', child: Text('Bedroom')),
-                DropdownMenuItem(value: 'living room', child: Text('Living Room')),
-                DropdownMenuItem(value: 'restaurant', child: Text('Restaurant / Lounge')),
-                DropdownMenuItem(value: 'shop', child: Text('Shop')),
-              ],
-              onChanged: (v) => setState(() { _roomType = v ?? 'office'; _result = null; }),
-            ),
-            const SizedBox(height: 12),
+            SpacePicker(onChanged:(category,room)=>setState((){_category=category;_roomType=room;_result=null;})),
+            const SizedBox(height:12),
             TextField(
               controller: _areaCtrl,
               onChanged: (_) { if (_result != null) setState(() => _result = null); },
@@ -138,10 +129,11 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
                   ResultRow('Cooling Load',
                       '${(_result!['coolingLoadKw'] as double).toStringAsFixed(2)} kW'),
                   ResultRow('Trial unit size', '${_result!['recommendedSizeBtu']} BTU/h'),
+                  ResultRow('Nominal HP class', nominalCoolingHp(_result!['recommendedSizeBtu'] as int) ?? 'Check manufacturer'),
                   ResultRow('Number of units', '${_result!['unitCount']}'),
                   ResultRow('Total capacity', '${_result!['totalCapacityBtu']} BTU/h'),
                 ],
-                note: 'Rule-of-thumb estimate (750 BTU/m² base). Verify with detailed heat load calc for critical spaces.',
+                note: 'Rule-of-thumb estimate (750 BTU/m² base). Verify with detailed heat load calc for critical spaces. HP is an illustrative trade class; verify manufacturer BTU/h.',
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
@@ -149,7 +141,7 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
                   context,
                   calcType: 'ac',
                   inputData: {
-                    'roomType': _roomType,
+                    'buildingCategory':_category,'roomType': _roomType,
                     'area': _areaCtrl.text,
                     'height': _heightCtrl.text,
                     'occupants': _occupantsCtrl.text,

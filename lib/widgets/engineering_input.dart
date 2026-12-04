@@ -25,7 +25,13 @@ Map<String,double> engineeringUnits(String unit) {
 }
 
 List<double> engineeringPresets(String label,String unit) {
-  if(label=='Demand per person') return [50,75,100,120,150,200];
+  if(label=='Demand per person') return [50,70,75,100,120,135,150,200];
+  if(label=='Voltage' || label=='Nominal battery voltage') return label=='Voltage'?[12,24,48,110,230,400]:[12,24,48,96];
+  if(label=='Input watts per fitting') return [5,7,9,12,15,18,24,36,48,60];
+  if(label=='Luminaire output') return [400,800,1200,1500,2000,3000,4000];
+  if(label=='Hours per day' || label=='Operating hours/day' || label=='Hours/day') return [4,6,8,12,24];
+  if(label=='Target average illuminance') return [50,100,150,200,300,500,750];
+  if(label=='Purchase pack length') return [3,4,5,6,50,100];
   if(label=='Trial breaker rating In') return [6,10,16,20,25,32,40,50,63,80,100];
   if(label=='Cooling capacity') return [9000,12000,18000,24000,30000,36000,48000];
   if(label=='Room height') return [2.4,2.7,3,3.3,3.6];
@@ -61,7 +67,7 @@ class EngineeringInput extends StatelessWidget {
             itemBuilder:(_)=>[for(final v in presets) PopupMenuItem(value:v,
               child:Text(label=='Cooling capacity' ? '${(v/factor).toStringAsFixed(2)} $selectedUnit (${{9000:1,12000:1.5,18000:2,24000:2.5,30000:3,36000:4,48000:5}[v.toInt()]} HP nominal)' : '${(v/factor).toStringAsFixed(2)} $selectedUnit'))])),
         onChanged:onChanged,validator:validator),
-      if(presets.isNotEmpty) const Text('Illustrative presets; verify project requirements. AC HP labels are nominal, not exact conversions.',style:TextStyle(fontSize:11)),
+      if(presets.isNotEmpty) Text(label=='Cooling capacity'?'Illustrative nominal HP classes; verify manufacturer cooling capacity.':'Illustrative presets; verify project requirements.',style:const TextStyle(fontSize:11)),
     ]);
   }
 }
