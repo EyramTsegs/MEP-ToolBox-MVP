@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/result_card.dart';
+import '../widgets/engineering_input.dart';
 import '../widgets/save_dialog.dart';
 
 class FieldInput {
@@ -27,10 +28,12 @@ class _FieldCalculatorScreenState extends State<FieldCalculatorScreen> {
   final _form=GlobalKey<FormState>();
   late final Map<String,TextEditingController> _controllers;
   Map<String,double>? _inputs,_result;
+  late final Map<String,String> _units;
   String? _error;
   @override
   void initState(){
     super.initState();
+    _units={for(final f in widget.tool.inputs) f.key:f.unit};
     _controllers={for(final f in widget.tool.inputs) f.key:TextEditingController(text:f.initial)};
   }
   @override
@@ -42,7 +45,7 @@ class _FieldCalculatorScreenState extends State<FieldCalculatorScreen> {
   void _calculate(){
     _clear();
     if(!(_form.currentState?.validate()??false))return;
-    final inputs={for(final e in _controllers.entries)e.key:double.parse(e.value.text.trim())};
+    final inputs={for(final f in widget.tool.inputs) f.key:double.parse(_controllers[f.key]!.text.trim())*engineeringUnits(f.unit)[_units[f.key]]!};
     try{
       final result=widget.tool.calculate(inputs);
       setState((){_inputs=inputs;_result=result;});
@@ -63,9 +66,8 @@ class _FieldCalculatorScreenState extends State<FieldCalculatorScreen> {
                 const SizedBox(height:8),Text(tool.note)]))),
             const SizedBox(height:16),
             for(final f in tool.inputs)...[
-              TextFormField(controller:_controllers[f.key],
-                keyboardType:const TextInputType.numberWithOptions(decimal:true),
-                decoration:InputDecoration(labelText:f.label,suffixText:f.unit),
+              EngineeringInput(controller:_controllers[f.key]!,label:f.label,unit:f.unit,selectedUnit:_units[f.key]!,
+                onUnit:(u){final c=_controllers[f.key]!;final n=double.tryParse(c.text.trim());final factors=engineeringUnits(f.unit);if(n!=null&&n.isFinite)c.text=(n*factors[_units[f.key]]!/factors[u]!).toStringAsPrecision(12);_units[f.key]=u;_clear();},
                 onChanged:(_)=>_clear(),
                 validator:(s){final n=double.tryParse((s??'').trim());
                   return n==null||!n.isFinite||n<0?'Enter a valid number.':null;}),
@@ -80,7 +82,7 @@ class _FieldCalculatorScreenState extends State<FieldCalculatorScreen> {
               ],note:tool.note),
               const SizedBox(height:12),
               OutlinedButton.icon(onPressed:()=>showSaveCalculationDialog(context,
-                calcType:tool.title,inputData:{for(final f in tool.inputs)'${f.label} (${f.unit})':_inputs![f.key]},
+                calcType:tool.title,inputData:{for(final f in tool.inputs)'${f.label} (${_units[f.key]})':double.parse(_controllers[f.key]!.text.trim())},
                 outputData:{for(final o in tool.outputs)'${o.label} (${o.unit})':_result![o.key],
                   'Formula':tool.formula,'Assumptions':tool.note}),
                 icon:const Icon(Icons.save_outlined),label:const Text('Save to project')),

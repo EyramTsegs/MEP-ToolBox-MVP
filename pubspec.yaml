@@ -1,7 +1,7 @@
 name: mep_toolbox
 description: "MEP Toolbox - Fast Engineering Calculations for Mechanical, Electrical and Plumbing engineers."
 publish_to: 'none'
-version: 0.9.0-beta.2+3
+version: 1.1.0-beta.1+4
 
 environment:
   sdk: '>=3.0.0 <4.0.0'

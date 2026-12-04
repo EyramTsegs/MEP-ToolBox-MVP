@@ -1,0 +1,67 @@
+import 'package:flutter/material.dart';
+
+/// Factors convert displayed values to the calculator's canonical unit.
+Map<String,double> engineeringUnits(String unit) {
+  switch(unit) {
+    case 'm': return {'m':1,'ft':0.3048,'mm':0.001,'cm':0.01};
+    case 'mm': return {'mm':1,'in':25.4,'cm':10,'m':1000};
+    case 'm²': return {'m²':1,'ft²':0.09290304};
+    case 'L': return {'L':1,'m³':1000,'US gal':3.785411784,'imp gal':4.54609};
+    case 'L/s': return {'L/s':1,'L/min':1/60,'m³/h':1/3.6,'US gpm':3.785411784/60};
+    case 'L/min': return {'L/min':1,'L/s':60,'m³/h':1000/60};
+    case 'm³/h': return {'m³/h':1,'L/s':3.6,'CFM':1.69901079552};
+    case 'kPa': return {'kPa':1,'Pa':0.001,'bar':100,'psi':6.894757293};
+    case 'Pa': return {'Pa':1,'kPa':1000,'bar':100000,'psi':6894.757293};
+    case 'm/s': return {'m/s':1,'ft/s':0.3048};
+    case 'kW': return {'kW':1,'W':0.001,'MW':1000};
+    case 'W': return {'W':1,'kW':1000};
+    case 'BTU/h': return {'BTU/h':1,'kW':3412.141633,'TR':12000};
+    case 'days': return {'days':1,'h':1/24};
+    case 'min': return {'min':1,'h':60};
+    case 'L/day': return {'L/day':1,'m³/day':1000};
+    case 'K': return {'K':1,'°C difference':1,'°F difference':5/9};
+    default: return {unit:1};
+  }
+}
+
+List<double> engineeringPresets(String label,String unit) {
+  if(label=='Demand per person') return [50,75,100,120,150,200];
+  if(label=='Trial breaker rating In') return [6,10,16,20,25,32,40,50,63,80,100];
+  if(label=='Cooling capacity') return [9000,12000,18000,24000,30000,36000,48000];
+  if(label=='Room height') return [2.4,2.7,3,3.3,3.6];
+  if(label=='Storage duration') return [0.5,1,2,3];
+  if(unit=='0–1') return [0.8,0.85,0.9,0.95,1];
+  return [];
+}
+
+class EngineeringInput extends StatelessWidget {
+  final String label, unit, selectedUnit;
+  final TextEditingController controller;
+  final ValueChanged<String> onUnit, onChanged;
+  final String? Function(String?)? validator;
+  const EngineeringInput({super.key,required this.label,required this.unit,
+    required this.selectedUnit,required this.controller,required this.onUnit,
+    required this.onChanged,this.validator});
+  @override
+  Widget build(BuildContext context) {
+    final units=engineeringUnits(unit);
+    final factor=units[selectedUnit]!;
+    final presets=engineeringPresets(label,unit);
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      if(units.length>1) DropdownButton<String>(
+        value:selectedUnit,isExpanded:true,
+        items:[for(final u in units.keys) DropdownMenuItem(value:u,child:Text(u))],
+        onChanged:(v){if(v!=null)onUnit(v);}),
+      TextFormField(controller:controller,
+        keyboardType:const TextInputType.numberWithOptions(decimal:true),
+        decoration:InputDecoration(labelText:label,suffixText:selectedUnit,
+          suffixIcon:presets.isEmpty?null:PopupMenuButton<double>(
+            tooltip:'Illustrative reference values',
+            onSelected:(v){controller.text=(v/factor).toStringAsPrecision(12);onChanged(controller.text);},
+            itemBuilder:(_)=>[for(final v in presets) PopupMenuItem(value:v,
+              child:Text(label=='Cooling capacity' ? '${(v/factor).toStringAsFixed(2)} $selectedUnit (${{9000:1,12000:1.5,18000:2,24000:2.5,30000:3,36000:4,48000:5}[v.toInt()]} HP nominal)' : '${(v/factor).toStringAsFixed(2)} $selectedUnit'))])),
+        onChanged:onChanged,validator:validator),
+      if(presets.isNotEmpty) const Text('Illustrative presets; verify project requirements. AC HP labels are nominal, not exact conversions.',style:TextStyle(fontSize:11)),
+    ]);
+  }
+}
