@@ -34,6 +34,7 @@ Future<EstimateLine?> editEstimateLine(BuildContext context, {EstimateLine? line
             child:TextField(controller:fields[i],decoration:InputDecoration(labelText:
               ['Description','Unit','Quantity','Material rate (GHS/unit)','Labour rate (GHS/unit)','Notes'][i]),
               keyboardType:i>=2&&i<=4?const TextInputType.numberWithOptions(decimal:true):TextInputType.text)),
+          PopupMenuButton<String>(tooltip:'Choose common BOQ unit',onSelected:(u)=>refresh(()=>fields[1].text=u),itemBuilder:(_)=>[for(final u in const ['No.','m','m²','m³','kg','L','set','roll','lot','pair']) PopupMenuItem(value:u,child:Text(u))],child:const ListTile(title:Text('Common measurement units'),trailing:Icon(Icons.arrow_drop_down))),
           if(error!=null)Text(error!,style:TextStyle(color:Theme.of(ctx).colorScheme.error)),
         ])),actions:[
           TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),

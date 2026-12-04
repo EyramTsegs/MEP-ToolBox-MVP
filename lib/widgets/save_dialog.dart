@@ -18,9 +18,11 @@ Future<void> showSaveCalculationDialog(
   String? selectedProjectId = projects.isNotEmpty ? projects.first.id : null;
   final newProjectController = TextEditingController();
   final locationFields = [for(var i=0;i<4;i++) TextEditingController()];
+  locationFields[3].text=(inputData['roomType']??inputData['Room']??'').toString();
   bool saving=false;
   String? error;
-  String newProjectType = 'residential';
+  String newProjectType = (inputData['buildingCategory']??inputData['Building category']??'Residential').toString().toLowerCase();
+  if(!spaceCatalog.keys.any((c)=>c.toLowerCase()==newProjectType))newProjectType='residential';
   bool creatingNew = projects.isEmpty;
 
   try { await showDialog(

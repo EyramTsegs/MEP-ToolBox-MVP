@@ -7,6 +7,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../models/models.dart';
+import '../utils/space_catalog.dart';
 import '../services/storage_service.dart';
 import '../services/report_theme.dart';
 
@@ -36,7 +37,7 @@ class _ProjectsScreenState extends State<ProjectsScreen>{
  Future<void> _edit([Project? p])async{
   final ctrls=[for(final text in [p?.name??'',p?.client??'',p?.location??'',p?.reference??'',p?.notes??''])TextEditingController(text:text)];
   String type=p?.type??'residential';
-  const types=['residential','commercial','industrial','institutional','other'];
+  final types=[...spaceCatalog.keys.map((c)=>c.toLowerCase()),'institutional','other'];
   if(!types.contains(type))type='other';
   String? error;
   try{

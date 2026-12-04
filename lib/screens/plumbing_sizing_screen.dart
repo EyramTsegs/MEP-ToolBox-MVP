@@ -15,6 +15,9 @@ class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
   String _category='Residential', _room='';
   String _fixtureType = 'sink';
   final _qtyCtrl = TextEditingController();
+  final _flowCtrl=TextEditingController(text:'0.15');
+  final _customCtrl=TextEditingController();
+  static const fixtureExamples=<String,double>{'sink':0.15,'wc':0.10,'shower':0.15,'basin':0.10};
   String _material = 'PVC';
 
   Map<String, String>? _result;
@@ -22,7 +25,7 @@ class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
 
   @override
   void dispose() {
-    _qtyCtrl.dispose();
+    _qtyCtrl.dispose();_flowCtrl.dispose();_customCtrl.dispose();
     super.dispose();
   }
 
@@ -34,10 +37,13 @@ class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
         if (n == null || !n.isFinite || n <= 0) throw ArgumentError('Check numeric inputs.');
       }
     final qty = int.tryParse(_qtyCtrl.text) ?? 0;
+    final flow=double.tryParse(_flowCtrl.text.trim());
+    if(flow==null||!flow.isFinite||flow<=0)throw ArgumentError('Enter a verified positive fixture flow.');
+    if(_fixtureType=='custom'&&_customCtrl.text.trim().isEmpty)throw ArgumentError('Enter a custom fixture name.');
     setState(() {
       _result = Calculators.plumbingSizing(
         fixtureType: _fixtureType,
-        quantity: qty,
+        quantity: qty,flowPerFixture:flow,
       );
     });
     } on ArgumentError catch (e) {
@@ -63,9 +69,20 @@ class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
                 DropdownMenuItem(value: 'wc', child: Text('WC (Toilet)')),
                 DropdownMenuItem(value: 'shower', child: Text('Shower')),
                 DropdownMenuItem(value: 'basin', child: Text('Basin')),
+                DropdownMenuItem(value:'bath',child:Text('Bath')),
+                DropdownMenuItem(value:'bidet',child:Text('Bidet')),
+                DropdownMenuItem(value:'urinal',child:Text('Urinal')),
+                DropdownMenuItem(value:'washing machine',child:Text('Washing machine')),
+                DropdownMenuItem(value:'dishwasher',child:Text('Dishwasher')),
+                DropdownMenuItem(value:'utility sink',child:Text('Utility sink')),
+                DropdownMenuItem(value:'hose bib',child:Text('Outdoor tap / hose bib')),
+                DropdownMenuItem(value:'custom',child:Text('Custom fixture')),
               ],
-              onChanged: (v) => setState(() { _fixtureType = v ?? 'sink'; _result = null; }),
+              onChanged: (v) => setState(() { _fixtureType = v ?? 'sink';_flowCtrl.text=fixtureExamples[_fixtureType]?.toString()??''; _result = null; }),
             ),
+            if(_fixtureType=='custom') TextField(controller:_customCtrl,decoration:const InputDecoration(labelText:'Custom fixture name'),onChanged:(_)=>setState(()=>_result=null)),
+            TextField(controller:_flowCtrl,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Flow per fixture (L/s)'),onChanged:(_)=>setState(()=>_result=null)),
+            const Text('Existing fixture flow suggestions are illustrative; enter manufacturer or verified project flow.'),
             const SizedBox(height: 12),
             TextField(
               controller: _qtyCtrl,
@@ -106,7 +123,8 @@ class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
                   calcType: 'plumbing',
                   inputData: {
                     'buildingCategory':_category,'roomType':_room,
-                    'fixtureType': _fixtureType,
+                    'fixtureType': _fixtureType=='custom'?_customCtrl.text.trim():_fixtureType,
+                    'flowPerFixtureL/s':_flowCtrl.text,
                     'quantity': _qtyCtrl.text,
                     'material': _material,
                   },

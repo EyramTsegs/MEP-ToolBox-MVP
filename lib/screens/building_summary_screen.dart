@@ -35,7 +35,7 @@ class _BuildingSummaryScreenState extends State<BuildingSummaryScreen>{
  double value(Map<String,dynamic> map,String key){final n=map[key];return n is num&&n.isFinite&&n>=0?n.toDouble():0;}
  @override
  Widget build(BuildContext context){
-  double fittings=0,lightingW=0,acBtu=0,acUnits=0,electricalKw=0,waterL=0;
+  double fittings=0,lightingW=0,acBtu=0,acUnits=0,electricalKw=0,waterL=0,fixtures=0,dailyWater=0;
   int unreadable=0;
   for(final record in records.where((r)=>selected.contains(r.id))){
    try{final o=jsonDecode(record.outputJson) as Map<String,dynamic>;
@@ -43,7 +43,8 @@ class _BuildingSummaryScreenState extends State<BuildingSummaryScreen>{
      case 'lighting': fittings+=value(o,'fittingsRequired');lightingW+=value(o,'estimatedWattage');break;
      case 'ac': acBtu+=value(o,'coolingLoadBtu');acUnits+=value(o,'unitCount');break;
      case 'electrical': electricalKw+=value(o,'totalLoadKw');break;
-     case 'Water storage':waterL+=value(o,'Usable storage (L)');break;
+     case 'Water storage':waterL+=value(o,'Usable storage (L)');dailyWater+=value(o,'Daily demand (L)');break;
+     case 'plumbing':final i=jsonDecode(record.inputJson) as Map<String,dynamic>;final q=double.tryParse(i['quantity'].toString());if(q!=null&&q.isFinite&&q>=0)fixtures+=q;break;
     }
    }catch(e){unreadable++;}
   }
@@ -65,6 +66,8 @@ class _BuildingSummaryScreenState extends State<BuildingSummaryScreen>{
       ResultRow('Cooling load','${acBtu.toStringAsFixed(0)} BTU/h'),
       ResultRow('Trial AC units',acUnits.toStringAsFixed(0)),
       ResultRow('Electrical loads (sum)','${electricalKw.toStringAsFixed(2)} kW'),
+      ResultRow('Plumbing fixture count',fixtures.toStringAsFixed(0)),
+      ResultRow('Daily water demand (sum)','${dailyWater.toStringAsFixed(0)} L/day'),
       ResultRow('Usable water storage (sum)','${waterL.toStringAsFixed(0)} L'),
       ResultRow('Selected records','${selected.length}'),
       ResultRow('Unreadable records','$unreadable'),

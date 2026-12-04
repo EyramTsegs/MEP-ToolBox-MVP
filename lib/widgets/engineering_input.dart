@@ -15,6 +15,7 @@ Map<String,double> engineeringUnits(String unit) {
     case 'm/s': return {'m/s':1,'ft/s':0.3048};
     case 'kW': return {'kW':1,'W':0.001,'MW':1000};
     case 'W': return {'W':1,'kW':1000};
+    case 'lux': return {'lux':1,'fc':10.7639104167};
     case 'BTU/h': return {'BTU/h':1,'kW':3412.141633,'TR':12000};
     case 'days': return {'days':1,'h':1/24};
     case 'min': return {'min':1,'h':60};
@@ -25,6 +26,7 @@ Map<String,double> engineeringUnits(String unit) {
 }
 
 List<double> engineeringPresets(String label,String unit) {
+  if(label=='Target illuminance') return [50,75,100,150,200,300,500,750,1000];
   if(label=='Trial conductor area') return [1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240];
   if(label=='Ceiling height') return [2.4,2.7,3,3.3,3.6];
   if(label=='Lumens per fitting') return [400,800,1200,1500,2000,3000,4000];
@@ -59,6 +61,11 @@ class EngineeringInput extends StatelessWidget {
     final factor=units[selectedUnit]!;
     final presets=engineeringPresets(label,unit);
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      if(label=='Cooling capacity' && unit=='BTU/h') PopupMenuButton<int>(
+        tooltip:'Select nominal commercial AC HP class',
+        onSelected:(b){controller.text=(b/factor).toStringAsPrecision(12);onChanged(controller.text);},
+        itemBuilder:(_)=>[for(final e in const {9000:'1',12000:'1.5',18000:'2',24000:'2.5',30000:'3',36000:'4',48000:'5'}.entries) PopupMenuItem(value:e.key,child:Text('${e.value} HP nominal — ${e.key} BTU/h'))],
+        child:const ListTile(title:Text('Choose nominal AC HP class'),trailing:Icon(Icons.arrow_drop_down))),
       if(units.length>1) DropdownButton<String>(
         value:selectedUnit,isExpanded:true,
         items:[for(final u in units.keys) DropdownMenuItem(value:u,child:Text(u))],

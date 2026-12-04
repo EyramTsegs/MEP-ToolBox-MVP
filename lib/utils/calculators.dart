@@ -145,11 +145,13 @@ class Calculators {
   static Map<String, String> plumbingSizing({
     required String fixtureType,
     required int quantity,
+    double? flowPerFixture,
   }) {
     validate(quantity.toDouble(), 'fixture count', positive: true);
     const flows = {'sink': 0.15, 'wc': 0.10, 'shower': 0.15, 'basin': 0.10};
-    final flow = flows[fixtureType];
-    if (flow == null) throw ArgumentError('Unknown fixture');
+    final flow = flowPerFixture ?? flows[fixtureType];
+    if (flow == null) throw ArgumentError('Enter a verified fixture flow');
+    validate(flow,'fixture flow',positive:true);
     final total = flow * quantity;
     const velocity = 1.5;
     final diameter = 1000 * math.sqrt(4 * total / 1000 / (math.pi * velocity));
