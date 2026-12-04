@@ -3,6 +3,7 @@ import '../utils/calculators.dart';
 import '../utils/space_catalog.dart';
 import '../widgets/space_picker.dart';
 import '../widgets/result_card.dart';
+import '../widgets/engineering_input.dart';
 import '../widgets/save_dialog.dart';
 
 class LightingDesignScreen extends StatefulWidget {
@@ -13,6 +14,7 @@ class LightingDesignScreen extends StatefulWidget {
 }
 
 class _LightingDesignScreenState extends State<LightingDesignScreen> {
+  final _displayUnits=<String,String>{};
   String _roomType = '', _category='Residential';
   final _areaCtrl = TextEditingController();
   final _luxCtrl=TextEditingController();
@@ -84,26 +86,17 @@ class _LightingDesignScreenState extends State<LightingDesignScreen> {
           children: [
             SpacePicker(onChanged:(category,room)=>setState((){_category=category;_roomType=room;_luxCtrl.text=illustrativeLux[room]?.toString()??'';_result=null;})),
             const SizedBox(height:12),
-            TextField(
-              controller: _areaCtrl,
-              onChanged: (_) { if (_result != null) setState(() => _result = null); },
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Area (m²)'),
-            ),
+            CanonicalEngineeringInput(controller:_areaCtrl,label:'Area',unit:'m²',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Area']=v),
             const SizedBox(height: 12),
             TextField(controller:_luxCtrl,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Target illuminance (lux)'),onChanged:(_)=>setState(()=>_result=null)),
             const Text('Room suggestions are illustrative, not Ghanaian code minima. Verify the task plane, applicable guidance and outdoor uniformity.'),
-            TextField(controller: _lumensCtrl,
-              onChanged: (_) { if (_result != null) setState(() => _result = null); }, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Lumens per fitting')),
+            CanonicalEngineeringInput(controller:_lumensCtrl,label:'Lumens per fitting',unit:'lm',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Lumens per fitting']=v),
             const SizedBox(height: 12),
-            TextField(controller: _wattsCtrl,
-              onChanged: (_) { if (_result != null) setState(() => _result = null); }, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Watts per fitting')),
+            CanonicalEngineeringInput(controller:_wattsCtrl,label:'Watts per fitting',unit:'W',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Watts per fitting']=v),
             const SizedBox(height: 12),
-            TextField(controller: _ufCtrl,
-              onChanged: (_) { if (_result != null) setState(() => _result = null); }, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Utilisation factor (0–1)')),
+            CanonicalEngineeringInput(controller:_ufCtrl,label:'Utilisation factor',unit:'0–1',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Utilisation factor']=v),
             const SizedBox(height: 12),
-            TextField(controller: _mfCtrl,
-              onChanged: (_) { if (_result != null) setState(() => _result = null); }, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Maintenance factor (0–1)')),
+            CanonicalEngineeringInput(controller:_mfCtrl,label:'Maintenance factor',unit:'0–1',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Maintenance factor']=v),
             const SizedBox(height: 12),
             const SizedBox(height: 20),
             ElevatedButton.icon(
@@ -129,6 +122,7 @@ class _LightingDesignScreenState extends State<LightingDesignScreen> {
                   context,
                   calcType: 'lighting',
                   inputData: {
+                    'selectedUnits':_displayUnits,
                     'lumens': _lumensCtrl.text, 'watts': _wattsCtrl.text, 'uf': _ufCtrl.text, 'mf': _mfCtrl.text,
                     'buildingCategory':_category,'roomType': _roomType,
                     'area': _areaCtrl.text,

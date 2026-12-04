@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../utils/calculators.dart';
 import '../widgets/result_card.dart';
+import '../widgets/engineering_input.dart';
 import '../widgets/space_picker.dart';
 import '../widgets/save_dialog.dart';
 
@@ -12,6 +13,7 @@ class ElectricalLoadScreen extends StatefulWidget {
 }
 
 class _ElectricalLoadScreenState extends State<ElectricalLoadScreen> {
+  final _displayUnits=<String,String>{};
   String _category='Residential', _room='';
   final _lightingCtrl = TextEditingController();
   final _socketCtrl = TextEditingController();
@@ -93,12 +95,7 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SpacePicker(onChanged:(category,room)=>setState((){_category=category;_room=room;_result=null;})),
-            TextField(
-              controller: _lightingCtrl,
-              onChanged: (_) { if (_result != null) setState(() => _result = null); },
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Lighting load (W)'),
-            ),
+            CanonicalEngineeringInput(controller:_lightingCtrl,label:'Lighting load',unit:'W',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Lighting load']=v),
             const SizedBox(height: 12),
             TextField(
               controller: _socketCtrl,
@@ -107,26 +104,11 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen> {
               decoration: const InputDecoration(labelText: 'Socket outlet count'),
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: _acCtrl,
-              onChanged: (_) { if (_result != null) setState(() => _result = null); },
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Air conditioning load (kW)'),
-            ),
+            CanonicalEngineeringInput(controller:_acCtrl,label:'AC electrical input (not cooling capacity)',unit:'kW',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['AC electrical input (not cooling capacity)']=v),
             const SizedBox(height: 12),
-            TextField(
-              controller: _heaterCtrl,
-              onChanged: (_) { if (_result != null) setState(() => _result = null); },
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Water heater load (kW)'),
-            ),
+            CanonicalEngineeringInput(controller:_heaterCtrl,label:'Water heater electrical input',unit:'kW',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Water heater electrical input']=v),
             const SizedBox(height: 12),
-            TextField(
-              controller: _otherCtrl,
-              onChanged: (_) { if (_result != null) setState(() => _result = null); },
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Other loads (kW)'),
-            ),
+            CanonicalEngineeringInput(controller:_otherCtrl,label:'Other loads',unit:'kW',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Other loads']=v),
             const SizedBox(height: 12),
             DropdownButtonFormField<int>(
               initialValue: _voltage,
@@ -137,8 +119,7 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen> {
               ],
               onChanged: (v) => setState(() { _voltage = v ?? 230; _result = null; }),
             ),
-            TextField(controller: _pfCtrl,
-              onChanged: (_) { if (_result != null) setState(() => _result = null); }, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Power factor (0–1)')),
+            CanonicalEngineeringInput(controller:_pfCtrl,label:'Power factor',unit:'0–1',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Power factor']=v),
             const SizedBox(height: 12),
             const SizedBox(height: 20),
             ElevatedButton.icon(
@@ -165,6 +146,7 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen> {
                   context,
                   calcType: 'electrical',
                   inputData: {
+                    'selectedUnits':_displayUnits,
                     'buildingCategory':_category,'roomType':_room,
                     'powerFactor': _pfCtrl.text,
                     'lightingW': _lightingCtrl.text,

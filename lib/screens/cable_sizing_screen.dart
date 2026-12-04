@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../utils/calculators.dart';
 import '../widgets/result_card.dart';
+import '../widgets/engineering_input.dart';
 import '../widgets/space_picker.dart';
 import '../widgets/save_dialog.dart';
 
@@ -12,6 +13,7 @@ class CableSizingScreen extends StatefulWidget {
 }
 
 class _CableSizingScreenState extends State<CableSizingScreen> {
+  final _displayUnits=<String,String>{};
   String _category='Residential', _room='';
   final _ampsCtrl = TextEditingController();
   final _distanceCtrl = TextEditingController();
@@ -79,19 +81,9 @@ class _CableSizingScreenState extends State<CableSizingScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SpacePicker(onChanged:(category,room)=>setState((){_category=category;_room=room;_result=null;})),
-            TextField(
-              controller: _ampsCtrl,
-              onChanged: (_) { if (_result != null) setState(() => _result = null); },
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Load (Amps)'),
-            ),
+            CanonicalEngineeringInput(controller:_ampsCtrl,label:'Load',unit:'A',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Load']=v),
             const SizedBox(height: 12),
-            TextField(
-              controller: _distanceCtrl,
-              onChanged: (_) { if (_result != null) setState(() => _result = null); },
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'One-way length (m)'),
-            ),
+            CanonicalEngineeringInput(controller:_distanceCtrl,label:'One-way length',unit:'m',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['One-way length']=v),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _installationType,
@@ -113,11 +105,9 @@ class _CableSizingScreenState extends State<CableSizingScreen> {
               ],
               onChanged: (v) => setState(() { _material = v ?? 'copper'; _result = null; }),
             ),
-            TextField(controller: _areaCtrl,
-              onChanged: (_) { if (_result != null) setState(() => _result = null); }, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Trial conductor area (mm²)')),
+            CanonicalEngineeringInput(controller:_areaCtrl,label:'Trial conductor area',unit:'mm²',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Trial conductor area']=v),
             const SizedBox(height: 12),
-            TextField(controller: _dropCtrl,
-              onChanged: (_) { if (_result != null) setState(() => _result = null); }, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Voltage drop limit (%)')),
+            CanonicalEngineeringInput(controller:_dropCtrl,label:'Voltage drop limit',unit:'%',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Voltage drop limit']=v),
             const SizedBox(height: 12),
             DropdownButtonFormField<int>(initialValue: _voltage, decoration: const InputDecoration(labelText: 'Supply'), items: const [DropdownMenuItem(value: 230, child: Text('230 V single phase')), DropdownMenuItem(value: 400, child: Text('400 V three phase'))], onChanged: (v) => setState(() { _voltage = v ?? 230; _result = null; })),
             const SizedBox(height: 20),
@@ -144,6 +134,7 @@ class _CableSizingScreenState extends State<CableSizingScreen> {
                   context,
                   calcType: 'cable',
                   inputData: {
+                    'selectedUnits':_displayUnits,
                     'buildingCategory':_category,'roomType':_room,
                     'areaMm2': _areaCtrl.text, 'dropLimit': _dropCtrl.text, 'voltage': _voltage,
                     'amps': _ampsCtrl.text,

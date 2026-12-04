@@ -3,6 +3,7 @@ import '../utils/calculators.dart';
 import '../utils/space_catalog.dart';
 import '../widgets/space_picker.dart';
 import '../widgets/result_card.dart';
+import '../widgets/engineering_input.dart';
 import '../widgets/save_dialog.dart';
 
 class AcCalculatorScreen extends StatefulWidget {
@@ -13,6 +14,7 @@ class AcCalculatorScreen extends StatefulWidget {
 }
 
 class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
+  final _displayUnits=<String,String>{};
   String _roomType = '', _category='Residential';
   final _areaCtrl = TextEditingController();
   final _heightCtrl = TextEditingController(text: '2.7');
@@ -76,19 +78,9 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
           children: [
             SpacePicker(onChanged:(category,room)=>setState((){_category=category;_roomType=room;_result=null;})),
             const SizedBox(height:12),
-            TextField(
-              controller: _areaCtrl,
-              onChanged: (_) { if (_result != null) setState(() => _result = null); },
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Area (m²)'),
-            ),
+            CanonicalEngineeringInput(controller:_areaCtrl,label:'Area',unit:'m²',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Area']=v),
             const SizedBox(height: 12),
-            TextField(
-              controller: _heightCtrl,
-              onChanged: (_) { if (_result != null) setState(() => _result = null); },
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Ceiling Height (m)'),
-            ),
+            CanonicalEngineeringInput(controller:_heightCtrl,label:'Ceiling height',unit:'m',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Ceiling height']=v),
             const SizedBox(height: 12),
             TextField(
               controller: _occupantsCtrl,
@@ -141,6 +133,7 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
                   context,
                   calcType: 'ac',
                   inputData: {
+                    'selectedUnits':_displayUnits,
                     'buildingCategory':_category,'roomType': _roomType,
                     'area': _areaCtrl.text,
                     'height': _heightCtrl.text,

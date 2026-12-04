@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import '../models/models.dart';
+import '../utils/space_catalog.dart';
 import '../services/storage_service.dart';
 
 /// Shows a dialog letting the user save the current calculation
@@ -62,10 +63,7 @@ Future<void> showSaveCalculationDialog(
                 DropdownButtonFormField<String>(
                   initialValue: newProjectType,
                   decoration: const InputDecoration(labelText: 'Type'),
-                  items: const [
-                    DropdownMenuItem(value: 'residential', child: Text('Residential')),
-                    DropdownMenuItem(value: 'commercial', child: Text('Commercial')),
-                  ],
+                  items: [for(final category in spaceCatalog.keys) DropdownMenuItem(value:category.toLowerCase(),child:Text(category))],
                   onChanged: (v) => setState(() => newProjectType = v!),
                 ),
               ],

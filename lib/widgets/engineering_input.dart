@@ -25,6 +25,11 @@ Map<String,double> engineeringUnits(String unit) {
 }
 
 List<double> engineeringPresets(String label,String unit) {
+  if(label=='Trial conductor area') return [1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240];
+  if(label=='Ceiling height') return [2.4,2.7,3,3.3,3.6];
+  if(label=='Lumens per fitting') return [400,800,1200,1500,2000,3000,4000];
+  if(label=='Watts per fitting') return [5,7,9,12,15,18,24,36,48,60];
+  if(label=='Water heater electrical input') return [1.5,2,3,4.5,6];
   if(label=='Demand per person') return [50,70,75,100,120,135,150,200];
   if(label=='Voltage' || label=='Nominal battery voltage') return label=='Voltage'?[12,24,48,110,230,400]:[12,24,48,96];
   if(label=='Input watts per fitting') return [5,7,9,12,15,18,24,36,48,60];
@@ -70,4 +75,35 @@ class EngineeringInput extends StatelessWidget {
       if(presets.isNotEmpty) Text(label=='Cooling capacity'?'Illustrative nominal HP classes; verify manufacturer cooling capacity.':'Illustrative presets; verify project requirements.',style:const TextStyle(fontSize:11)),
     ]);
   }
+}
+
+/// Keeps the existing screen controller in canonical units.
+class CanonicalEngineeringInput extends StatefulWidget {
+ final String label,unit;
+ final TextEditingController controller;
+ final VoidCallback onChanged;
+ final ValueChanged<String>? onUnit;
+ const CanonicalEngineeringInput({super.key,required this.label,required this.unit,
+  required this.controller,required this.onChanged,this.onUnit});
+ @override
+ State<CanonicalEngineeringInput> createState()=>_CanonicalEngineeringInputState();
+}
+class _CanonicalEngineeringInputState extends State<CanonicalEngineeringInput>{
+ late String unit;
+ late TextEditingController display;
+ @override
+ void initState(){super.initState();unit=widget.unit;display=TextEditingController(text:widget.controller.text);}
+ @override
+ void dispose(){display.dispose();super.dispose();}
+ @override
+ Widget build(BuildContext context)=>EngineeringInput(label:widget.label,unit:widget.unit,selectedUnit:unit,
+  controller:display,onChanged:(v){
+   final n=double.tryParse(v.trim());
+   widget.controller.text=unit==widget.unit||n==null?v:(n*engineeringUnits(widget.unit)[unit]!).toStringAsPrecision(14);
+   widget.onChanged();
+  },onUnit:(next){
+   final n=double.tryParse(widget.controller.text.trim());
+   if(n!=null&&n.isFinite)display.text=(n/engineeringUnits(widget.unit)[next]!).toStringAsPrecision(14);
+   setState(()=>unit=next);widget.onUnit?.call(next);
+  });
 }

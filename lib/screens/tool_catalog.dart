@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../utils/field_calculators.dart';
 import '../utils/advanced_calculators.dart';
 import 'field_calculator_screen.dart';
+import 'building_summary_screen.dart';
 import 'electrical_load_screen.dart';
 import 'cable_sizing_screen.dart';
 import 'ac_calculator_screen.dart';
@@ -26,6 +27,7 @@ const categories=<String,IconData>{
  'BOQ':Icons.receipt_long,
 };
 final toolCatalog=<ToolEntry>[
+ ToolEntry('Site tools','Building MEP summary','Consolidate saved room calculations',Icons.apartment,(_)=>const BuildingSummaryScreen()),
  ToolEntry('Electrical','Electrical load','Current and apparent power',Icons.electrical_services,(_)=>const ElectricalLoadScreen()),
  ToolEntry('Electrical','Cable voltage drop','Trial conductor screening',Icons.cable,(_)=>const CableSizingScreen()),
  ToolEntry('Mechanical','Air conditioning','Preliminary cooling capacity',Icons.ac_unit,(_)=>const AcCalculatorScreen()),
