@@ -53,3 +53,5 @@ jobs:
           retention-days: 14
 
 # Preliminary device testing requires an explicitly authorized push or dispatch.
+
+# Authorized post-redesign preliminary device test.
