@@ -54,7 +54,7 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen>{
  void dispose(){for(final z in [...zones,...retired]){z.dispose();}super.dispose();}
  void clear(){results=null;error=null;}
  Future<void> chooseModel(_CoolingZone z)async{try{final m=await chooseEquipment(context,'Air conditioner');if(m==null||!mounted||!zones.contains(z))return;final kw=equipmentNumber(m,'coolingKw');if(kw==null)throw ArgumentError('Record lacks valid nominal cooling kW.');setState((){z.model=m;z.modelRevision++;z.fields['unit']!.text=(kw*3412.141633).floor().toString();z.fields['input']!.clear();z.fields['cop']!.clear();clear();});}catch(e){if(mounted)setState(()=>error='Unable to load valid manufacturer cooling capacity.');}}
- Widget field(_CoolingZone z,String key,String label,String unit)=>CanonicalEngineeringInput(key:ValueKey('${z.id}:$key:${z.modelRevision}'),controller:z.fields[key]!,label:label,unit:unit,onChanged:()=>setState(clear));
+ Widget field(_CoolingZone z,String key,String label,String unit)=>CanonicalEngineeringInput(key:ValueKey('${z.id}:$key:${z.modelRevision}'),controller:z.fields[key]!,label:label,unit:unit,onChanged:()=>setState((){if(const ['unit'].contains(key))z.model=null;clear();}));
  void calculate(){
   setState(clear);
   try{

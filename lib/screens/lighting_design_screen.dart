@@ -40,7 +40,7 @@ class _LightingDesignScreenState extends State<LightingDesignScreen>{
  void dispose(){for(final z in [...zones,...retired]){z.dispose();}super.dispose();}
  void clear(){results=null;error=null;}
  Future<void> chooseModel(_LightingZone z)async{try{final m=await chooseEquipment(context,'Luminaire');if(m==null||!mounted||!zones.contains(z))return;final lumens=equipmentNumber(m,'lumens'),watts=equipmentNumber(m,'watts');if(lumens==null||watts==null)throw ArgumentError('Record lacks valid flux or power.');setState((){z.model=m;z.modelRevision++;z.fields['lumens']!.text=lumens.toString();z.fields['watts']!.text=watts.toString();clear();});}catch(e){if(mounted)setState(()=>error='Unable to load valid manufacturer luminaire data.');}}
- Widget field(_LightingZone z,String key,String label,String unit)=>CanonicalEngineeringInput(key:ValueKey('${z.id}:$key:${z.modelRevision}'),controller:z.fields[key]!,label:label,unit:unit,onChanged:()=>setState(clear));
+ Widget field(_LightingZone z,String key,String label,String unit)=>CanonicalEngineeringInput(key:ValueKey('${z.id}:$key:${z.modelRevision}'),controller:z.fields[key]!,label:label,unit:unit,onChanged:()=>setState((){if(const ['lumens','watts'].contains(key))z.model=null;clear();}));
  void calculate(){
   setState(clear);
   try{

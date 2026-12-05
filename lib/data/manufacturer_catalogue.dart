@@ -745,5 +745,173 @@ const _catalogue=r'''[
       "standbyKw": "880",
       "standbyKva": "1100"
     }
+  },
+  {
+    "id": "builtin:schneider-trihal36-160",
+    "kind": "Transformer",
+    "manufacturer": "Schneider Electric",
+    "model": "Trihal 36 kV class — 160 kVA configuration",
+    "source": "https://download.se.com/doc/NRJED315663EN/Trihal%20Catalog_NRJED315663EN_030418.pdf#page=33",
+    "revision": "Trihal catalogue NRJED315663EN, 2018, p.33",
+    "conditions": "Cast-resin transformer catalogue configuration, primary order voltage 28.5–34.5 kV, secondary 400 V at no load, impedance 6%. Not a confirmed stock SKU; confirm exact ratio, loss class, frequency, vector group and current offer.",
+    "data": {
+      "ratedKva": "160",
+      "primaryMinKv": "28.5",
+      "primaryMaxKv": "34.5",
+      "secondaryV": "400",
+      "impedancePercent": "6",
+      "noLoadLossW": "850",
+      "loadLoss75CW": "2180"
+    }
+  },
+  {
+    "id": "builtin:schneider-trihal36-250",
+    "kind": "Transformer",
+    "manufacturer": "Schneider Electric",
+    "model": "Trihal 36 kV class — 250 kVA configuration",
+    "source": "https://download.se.com/doc/NRJED315663EN/Trihal%20Catalog_NRJED315663EN_030418.pdf#page=33",
+    "revision": "Trihal catalogue NRJED315663EN, 2018, p.33",
+    "conditions": "Cast-resin transformer catalogue configuration, primary order voltage 28.5–34.5 kV, secondary 400 V at no load, impedance 6%. Not a confirmed stock SKU; confirm exact ratio, loss class, frequency, vector group and current offer.",
+    "data": {
+      "ratedKva": "250",
+      "primaryMinKv": "28.5",
+      "primaryMaxKv": "34.5",
+      "secondaryV": "400",
+      "impedancePercent": "6",
+      "noLoadLossW": "1000",
+      "loadLoss75CW": "3050"
+    }
+  },
+  {
+    "id": "builtin:schneider-trihal36-400",
+    "kind": "Transformer",
+    "manufacturer": "Schneider Electric",
+    "model": "Trihal 36 kV class — 400 kVA configuration",
+    "source": "https://download.se.com/doc/NRJED315663EN/Trihal%20Catalog_NRJED315663EN_030418.pdf#page=33",
+    "revision": "Trihal catalogue NRJED315663EN, 2018, p.33",
+    "conditions": "Cast-resin transformer catalogue configuration, primary order voltage 28.5–34.5 kV, secondary 400 V at no load, impedance 6%. Not a confirmed stock SKU; confirm exact ratio, loss class, frequency, vector group and current offer.",
+    "data": {
+      "ratedKva": "400",
+      "primaryMinKv": "28.5",
+      "primaryMaxKv": "34.5",
+      "secondaryV": "400",
+      "impedancePercent": "6",
+      "noLoadLossW": "1200",
+      "loadLoss75CW": "4350"
+    }
+  },
+  {
+    "id": "builtin:schneider-trihal36-630",
+    "kind": "Transformer",
+    "manufacturer": "Schneider Electric",
+    "model": "Trihal 36 kV class — 630 kVA configuration",
+    "source": "https://download.se.com/doc/NRJED315663EN/Trihal%20Catalog_NRJED315663EN_030418.pdf#page=33",
+    "revision": "Trihal catalogue NRJED315663EN, 2018, p.33",
+    "conditions": "Cast-resin transformer catalogue configuration, primary order voltage 28.5–34.5 kV, secondary 400 V at no load, impedance 6%. Not a confirmed stock SKU; confirm exact ratio, loss class, frequency, vector group and current offer.",
+    "data": {
+      "ratedKva": "630",
+      "primaryMinKv": "28.5",
+      "primaryMaxKv": "34.5",
+      "secondaryV": "400",
+      "impedancePercent": "6",
+      "noLoadLossW": "1400",
+      "loadLoss75CW": "6090"
+    }
+  },
+  {
+    "id": "builtin:schneider-trihal36-1000",
+    "kind": "Transformer",
+    "manufacturer": "Schneider Electric",
+    "model": "Trihal 36 kV class — 1000 kVA configuration",
+    "source": "https://download.se.com/doc/NRJED315663EN/Trihal%20Catalog_NRJED315663EN_030418.pdf#page=33",
+    "revision": "Trihal catalogue NRJED315663EN, 2018, p.33",
+    "conditions": "Cast-resin transformer catalogue configuration, primary order voltage 28.5–34.5 kV, secondary 400 V at no load, impedance 6%. Not a confirmed stock SKU; confirm exact ratio, loss class, frequency, vector group and current offer.",
+    "data": {
+      "ratedKva": "1000",
+      "primaryMinKv": "28.5",
+      "primaryMaxKv": "34.5",
+      "secondaryV": "400",
+      "impedancePercent": "6",
+      "noLoadLossW": "1900",
+      "loadLoss75CW": "8700"
+    }
+  },
+  {
+    "id": "builtin:schneider-trihal36-1600",
+    "kind": "Transformer",
+    "manufacturer": "Schneider Electric",
+    "model": "Trihal 36 kV class — 1600 kVA configuration",
+    "source": "https://download.se.com/doc/NRJED315663EN/Trihal%20Catalog_NRJED315663EN_030418.pdf#page=33",
+    "revision": "Trihal catalogue NRJED315663EN, 2018, p.33",
+    "conditions": "Cast-resin transformer catalogue configuration, primary order voltage 28.5–34.5 kV, secondary 400 V at no load, impedance 6%. Not a confirmed stock SKU; confirm exact ratio, loss class, frequency, vector group and current offer.",
+    "data": {
+      "ratedKva": "1600",
+      "primaryMinKv": "28.5",
+      "primaryMaxKv": "34.5",
+      "secondaryV": "400",
+      "impedancePercent": "6",
+      "noLoadLossW": "2550",
+      "loadLoss75CW": "12180"
+    }
+  },
+  {
+    "id": "builtin:patterson-vertical-inline-50hz-150",
+    "kind": "Fire pump",
+    "manufacturer": "Patterson",
+    "model": "Vertical in-line 50 Hz — 150 US gpm range",
+    "source": "https://pattersonpumps.com/wp-content/uploads/2024/10/Brochure-Fire.pdf#page=8",
+    "revision": "Fire pump brochure, p.8 (2024 file)",
+    "conditions": "Family rating range, not a selected pump model or curve. Brochure lists 50 Hz electric offerings at nominal 1500/3000 rpm; actual impeller, listing, driver and full performance curve must be confirmed. Reference only.",
+    "data": {
+      "ratedFlowUsGpm": "150",
+      "minPublishedHeadFt": "92",
+      "maxPublishedHeadFt": "347",
+      "frequencyHz": "50"
+    }
+  },
+  {
+    "id": "builtin:patterson-vertical-inline-50hz-250",
+    "kind": "Fire pump",
+    "manufacturer": "Patterson",
+    "model": "Vertical in-line 50 Hz — 250 US gpm range",
+    "source": "https://pattersonpumps.com/wp-content/uploads/2024/10/Brochure-Fire.pdf#page=8",
+    "revision": "Fire pump brochure, p.8 (2024 file)",
+    "conditions": "Family rating range, not a selected pump model or curve. Brochure lists 50 Hz electric offerings at nominal 1500/3000 rpm; actual impeller, listing, driver and full performance curve must be confirmed. Reference only.",
+    "data": {
+      "ratedFlowUsGpm": "250",
+      "minPublishedHeadFt": "92",
+      "maxPublishedHeadFt": "337",
+      "frequencyHz": "50"
+    }
+  },
+  {
+    "id": "builtin:patterson-vertical-inline-50hz-500",
+    "kind": "Fire pump",
+    "manufacturer": "Patterson",
+    "model": "Vertical in-line 50 Hz — 500 US gpm range",
+    "source": "https://pattersonpumps.com/wp-content/uploads/2024/10/Brochure-Fire.pdf#page=8",
+    "revision": "Fire pump brochure, p.8 (2024 file)",
+    "conditions": "Family rating range, not a selected pump model or curve. Brochure lists 50 Hz electric offerings at nominal 1500/3000 rpm; actual impeller, listing, driver and full performance curve must be confirmed. Reference only.",
+    "data": {
+      "ratedFlowUsGpm": "500",
+      "minPublishedHeadFt": "155",
+      "maxPublishedHeadFt": "349",
+      "frequencyHz": "50"
+    }
+  },
+  {
+    "id": "builtin:patterson-vertical-inline-50hz-1000",
+    "kind": "Fire pump",
+    "manufacturer": "Patterson",
+    "model": "Vertical in-line 50 Hz — 1000 US gpm range",
+    "source": "https://pattersonpumps.com/wp-content/uploads/2024/10/Brochure-Fire.pdf#page=8",
+    "revision": "Fire pump brochure, p.8 (2024 file)",
+    "conditions": "Family rating range, not a selected pump model or curve. Brochure lists 50 Hz electric offerings at nominal 1500/3000 rpm; actual impeller, listing, driver and full performance curve must be confirmed. Reference only.",
+    "data": {
+      "ratedFlowUsGpm": "1000",
+      "minPublishedHeadFt": "102",
+      "maxPublishedHeadFt": "219",
+      "frequencyHz": "50"
+    }
   }
 ]''';
