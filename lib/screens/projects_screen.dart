@@ -10,6 +10,7 @@ import '../models/models.dart';
 import '../utils/space_catalog.dart';
 import '../services/storage_service.dart';
 import '../services/report_theme.dart';
+import '../widgets/form_dialog.dart';
 
 String _area(CalculationRecord c)=>[c.building,c.floor,c.room].where((s)=>s.isNotEmpty).join(' / ');
 String _pretty(String raw){
@@ -41,7 +42,7 @@ class _ProjectsScreenState extends State<ProjectsScreen>{
   if(!types.contains(type))type='other';
   String? error;
   try{
-   final result=await showDialog<Project>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
+   final result=await showFormDialog<Project>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
     title:Text(p==null?'New project':'Edit project'),
     content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
       for(var i=0;i<ctrls.length;i++)Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:ctrls[i],
@@ -52,6 +53,7 @@ class _ProjectsScreenState extends State<ProjectsScreen>{
     ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
      FilledButton(onPressed:(){
       if(ctrls[0].text.trim().isEmpty){refresh(()=>error='Enter a project name.');return;}
+      FocusScope.of(ctx).unfocus();
       Navigator.pop(ctx,Project(id:p?.id??const Uuid().v4(),name:ctrls[0].text.trim(),type:type,
        client:ctrls[1].text.trim(),location:ctrls[2].text.trim(),reference:ctrls[3].text.trim(),notes:ctrls[4].text.trim(),
        createdAt:p?.createdAt??DateTime.now()));

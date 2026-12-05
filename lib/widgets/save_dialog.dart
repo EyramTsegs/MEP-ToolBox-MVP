@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../models/models.dart';
 import '../utils/space_catalog.dart';
 import '../services/storage_service.dart';
+import 'form_dialog.dart';
 
 /// Shows a dialog letting the user save the current calculation
 /// to an existing project, or create a new project on the fly.
@@ -25,11 +26,11 @@ Future<void> showSaveCalculationDialog(
   if(!spaceCatalog.keys.any((c)=>c.toLowerCase()==newProjectType))newProjectType='residential';
   bool creatingNew = projects.isEmpty;
 
-  try { await showDialog(
+  try { await showFormDialog<void>(
     barrierDismissible: false,
     context: context,
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => AlertDialog(
+      builder: (ctx, setState) => PopScope(canPop: !saving, child: AlertDialog(
         title: const Text('Save to Project'),
         content: SingleChildScrollView(
           child: Column(
@@ -83,6 +84,9 @@ Future<void> showSaveCalculationDialog(
             style: ElevatedButton.styleFrom(minimumSize: const Size(100, 44)),
             onPressed: saving ? null : () async {
               if(creatingNew && newProjectController.text.trim().isEmpty){setState(()=>error='Enter a project name.');return;}
+              if(!creatingNew && selectedProjectId==null){setState(()=>error='Select a project.');return;}
+              FocusScope.of(ctx).unfocus();
+              final location=locationFields.map((c)=>c.text.trim()).toList();
               setState((){saving=true;error=null;});
               try {
               String projectId;
@@ -107,12 +111,12 @@ Future<void> showSaveCalculationDialog(
                 type: calcType,
                 inputJson: jsonEncode(inputData),
                 outputJson: jsonEncode(outputData),
-                label:locationFields[0].text.trim(), building:locationFields[1].text.trim(), floor:locationFields[2].text.trim(), room:locationFields[3].text.trim(),
+                label:location[0], building:location[1], floor:location[2], room:location[3],
                 createdAt: DateTime.now(),
               );
               await StorageService.instance.saveCalculation(calc);
 
-              if (ctx.mounted) Navigator.pop(ctx);
+              if (ctx.mounted && ModalRoute.of(ctx)?.isCurrent == true) Navigator.pop(ctx);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Calculation saved.')),
@@ -123,7 +127,7 @@ Future<void> showSaveCalculationDialog(
             child: const Text('Save'),
           ),
         ],
-      ),
+      )),
     ),
   ); } finally {newProjectController.dispose();for(final c in locationFields){c.dispose();}}
 }
