@@ -63,7 +63,7 @@ class _FirePumpScreenState extends State<FirePumpScreen>{
   Column(key:ValueKey(formRevision),children:[
    field(settings,'basis','Approved standard / design basis and edition',numeric:false),field(settings,'flow','Required design flow (m³/h)'),field(settings,'head','Required pressure head at line inlet (m)'),field(settings,'upstream','Upstream losses + elevation allowance (m)'),field(settings,'minSuction','Minimum available suction total head (m)'),field(settings,'maxSuction','Maximum suction total head (m)'),field(settings,'maxDischarge','Maximum allowed pump discharge head (m)'),field(settings,'overload','Approved overload flow (% rated)'),field(settings,'overloadHead','Minimum overload head (% rated)'),field(settings,'churn','Maximum shutoff head (% rated)'),
   ]),
-  for(var i=0;i<models.length;i++)Card(key:ObjectKey(models[i]),child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+  for(var i=0;i<models.length;i++)Card(key:ObjectKey(models[i]),child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[
    field(models[i],'model','Manufacturer model and speed',numeric:false),field(models[i],'source','Datasheet and revision',numeric:false),field(models[i],'listing','Listing / approval reference',numeric:false),field(models[i],'ratedFlow','Rated flow (m³/h)'),field(models[i],'ratedHead','Rated differential head (m)'),field(models[i],'driver','Available driver shaft power (kW)'),field(models[i],'peakPower','Manufacturer peak shaft power across full duty range (kW)'),field(models[i],'curve','Curve rows: m³/h, differential head m',numeric:false,lines:5),
    TextButton(onPressed:()=>setState((){models.removeAt(i);clear();}),child:const Text('Remove candidate')),
   ]))),
