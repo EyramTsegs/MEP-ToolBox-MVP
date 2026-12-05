@@ -17,6 +17,7 @@ import 'plumbing_sizing_screen.dart';
 import 'water_network_screen.dart';
 import 'sprinkler_line_screen.dart';
 import 'fire_network_screen.dart';
+import 'fire_pump_screen.dart';
 import 'pump_selection_screen.dart';
 import 'boq_generator_screen.dart';
 
@@ -189,6 +190,7 @@ final toolCatalog=<ToolEntry>[
  const [FieldInput('q','Verified required flow','L/min'),FieldInput('t','Verified duration','min'),FieldInput('u','Unusable volume fraction','%','0')],
  const [FieldOutput('usable','Usable volume','m³'),FieldOutput('gross','Gross storage volume','m³')],
  (v)=>AdvancedCalculators.fireStorage(v['q']!,v['t']!,v['u']!)))),
+ ToolEntry('Fire protection','Fire pump selection','Compare manufacturer duty and curve limits',Icons.water,(_)=>const FirePumpScreen()),
  ToolEntry('Fire protection','Fire pump power check','Hydraulic power at entered duty point',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
  'Fire pump power check','P = ρgQH; input = hydraulic power / efficiency','Arithmetic only. Fire pump selection requires approved hydraulic design, pump curves, driver rating and governing rules.',
  const [FieldInput('q','Verified required flow','L/min'),FieldInput('h','Verified total head','m'),FieldInput('e','Combined efficiency','%')],
