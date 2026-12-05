@@ -33,7 +33,7 @@ class _EquipmentLibraryScreenState extends State<EquipmentLibraryScreen>{
   final fields=[for(final v in [old?.manufacturer??'',old?.model??'',old?.source??'',old?.revision??'',old?.conditions??'',const JsonEncoder.withIndent('  ').convert(old?.data??<String,String>{})])TextEditingController(text:v)];
   String? issue;
   try{
-   final record=await showFormDialog<EquipmentRecord>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(title:Text(old==null?'Add equipment reference':'Edit equipment reference'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+   final record=await showFormDialog<EquipmentRecord>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(title:Text(old==null?'Add equipment reference':'Edit equipment reference'),content:SingleChildScrollView(child:Column(spacing:12,mainAxisSize:MainAxisSize.min,children:[
     DropdownButtonFormField<String>(initialValue:kind,isExpanded:true,decoration:const InputDecoration(labelText:'Category'),items:EquipmentRecord.kinds.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>refresh(()=>kind=v!)),
     for(var i=0;i<fields.length;i++)TextField(controller:fields[i],maxLines:i==5?6:1,decoration:InputDecoration(labelText:['Manufacturer','Model','Datasheet source / URL','Revision or publication date','Conditions, speed, duty and units','Specifications (JSON object of text values)'][i])),
     const Text('Enter only actual published data. For water pumps use keys motor, min, max, curve (m³/h, head m, efficiency %, NPSHr m per row). For fire pumps use ratedFlow, ratedHead, driver, peakPower, listing, curve (m³/h, head m per row).'),
