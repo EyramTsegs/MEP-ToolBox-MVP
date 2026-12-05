@@ -31,8 +31,8 @@ Future<EstimateLine?> editEstimateLine(BuildContext context, {EstimateLine? line
   try {
     return await showFormDialog<EstimateLine>(context:context,builder:(ctx)=>StatefulBuilder(
       builder:(ctx,refresh)=>AlertDialog(title:Text(line==null?'Add BOQ item':'Edit BOQ item'),
-        content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-          for(var i=0;i<fields.length;i++) Padding(padding:const EdgeInsets.only(bottom:10),
+        content:SingleChildScrollView(child:Column(spacing:12,mainAxisSize:MainAxisSize.min,children:[
+          for(var i=0;i<fields.length;i++) Padding(padding:const EdgeInsets.only(bottom:12),
             child:TextField(controller:fields[i],decoration:InputDecoration(labelText:
               ['Description','Unit','Quantity','Material rate (GHS/unit)','Labour rate (GHS/unit)','Notes'][i]),
               keyboardType:i>=2&&i<=4?const TextInputType.numberWithOptions(decimal:true):TextInputType.text)),
@@ -117,8 +117,8 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
     String? error;
     try{
       final next=await showFormDialog<Estimate>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
-        title:const Text('Estimate settings'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-          for(var i=0;i<c.length;i++)Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(
+        title:const Text('Estimate settings'),content:SingleChildScrollView(child:Column(spacing:12,mainAxisSize:MainAxisSize.min,children:[
+          for(var i=0;i<c.length;i++)Padding(padding:const EdgeInsets.only(bottom:12),child:TextField(
             controller:c[i],decoration:InputDecoration(labelText:['Company name','Prepared by','Material wastage (%)',
             'Transport (GHS)','Overhead (%)','Profit markup (%)','Combined tax (%)'][i]),
             keyboardType:i<2?TextInputType.text:const TextInputType.numberWithOptions(decimal:true))),
@@ -142,7 +142,7 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
       if(compatible.isEmpty){_message('No new compatible calculations to import.');return;}
       final selected=<String>{};
       final yes=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
-       title:const Text('Select calculation records'),content:SizedBox(width:500,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+       title:const Text('Select calculation records'),content:SizedBox(width:500,child:SingleChildScrollView(child:Column(spacing:12,mainAxisSize:MainAxisSize.min,children:[
         const Text('Only new records are shown. Choose non-overlapping scopes and current revisions. Previously imported records stay excluded even if a draft line was removed. Older BOQs without import history require manual duplicate review.'),
         for(final c in compatible)CheckboxListTile(value:selected.contains(c.id),title:Text(c.label.isEmpty?c.type:c.label),subtitle:Text([c.type,c.building,c.floor,c.room,c.createdAt.toLocal().toString()].where((v)=>v.isNotEmpty).join(' · ')),onChanged:(v)=>refresh((){if(v==true){selected.add(c.id);}else{selected.remove(c.id);}})),
        ]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:selected.isEmpty?null:()=>Navigator.pop(ctx,true),child:const Text('Import selected'))])));
@@ -273,7 +273,7 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
       IconButton(tooltip:'Price library',onPressed:_busy||_project==null?null:_library,icon:const Icon(Icons.book_outlined)),
       IconButton(tooltip:'Estimate settings',onPressed:_busy||_project==null?null:_settings,icon:const Icon(Icons.tune)),
     ]),body:_busy?const Center(child:CircularProgressIndicator()):_error!=null?
-      Center(child:Column(mainAxisSize:MainAxisSize.min,children:[Text(_error!),TextButton(onPressed:_load,child:const Text('Retry'))])):
+      Center(child:Column(spacing:12,mainAxisSize:MainAxisSize.min,children:[Text(_error!),TextButton(onPressed:_load,child:const Text('Retry'))])):
       _project==null?const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Create a project in the Projects tab first.'))):
       ListView(padding:const EdgeInsets.all(16),children:[
         DropdownButtonFormField<Project>(initialValue:_project,isExpanded:true,decoration:const InputDecoration(labelText:'Project'),
