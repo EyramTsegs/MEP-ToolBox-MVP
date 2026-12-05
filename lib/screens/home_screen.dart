@@ -10,18 +10,18 @@ class HomeScreen extends StatelessWidget {
  Widget build(BuildContext context){
   return Scaffold(appBar:AppBar(title:const Text('Ikanos MEP ToolBox')),
    body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
-    Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(
-      gradient:const LinearGradient(colors:[AppColors.deepBlue,AppColors.primaryBlue]),
-      borderRadius:BorderRadius.circular(16)),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-       Text('MEP ToolBox',style:TextStyle(color:Colors.white,fontSize:26,fontWeight:FontWeight.bold)),
-       SizedBox(height:8),Text('Offline engineering calculations and project estimates',style:TextStyle(color:Colors.white70)),
-       SizedBox(height:12),Text('No account required',style:TextStyle(color:Colors.white)),
+    Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(
+      color:Theme.of(context).colorScheme.surfaceContainerHighest,
+      borderRadius:BorderRadius.circular(12)),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+       Text('MEP ToolBox',style:TextStyle(color:AppColors.darkGrey,fontSize:26,fontWeight:FontWeight.bold)),
+       SizedBox(height:8),Text('Offline engineering calculations and project estimates',style:TextStyle(color:AppColors.midGrey)),
+       SizedBox(height:12),Text('No account required',style:TextStyle(color:AppColors.darkGrey)),
       ])),
     const SizedBox(height:16),
     Card(child:ListTile(leading:const Icon(Icons.folder_open),title:const Text('Saved projects'),
       subtitle:const Text('Open calculations and project records'),trailing:const Icon(Icons.chevron_right),
       onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ProjectsScreen())))),
-    const SizedBox(height:20),Text('Engineering disciplines',style:Theme.of(context).textTheme.titleLarge),
+    const SizedBox(height:24),Text('Engineering disciplines',style:Theme.of(context).textTheme.titleLarge),
     const SizedBox(height:12),
     for(final c in categories.entries)...[
       Card(child:ListTile(leading:CircleAvatar(child:Icon(c.value)),title:Text(c.key),
