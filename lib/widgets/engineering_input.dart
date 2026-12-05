@@ -5,6 +5,9 @@ Map<String,double> engineeringUnits(String unit) {
   switch(unit) {
     case 'm': return {'m':1,'ft':0.3048,'mm':0.001,'cm':0.01};
     case 'mm': return {'mm':1,'in':25.4,'cm':10,'m':1000};
+    case 'mm²': return {'mm²':1,'cm²':100,'in²':645.16};
+    case 'kVA': return {'kVA':1,'VA':0.001,'MVA':1000};
+    case 'h': return {'h':1,'min':1/60};
     case 'm²': return {'m²':1,'ft²':0.09290304};
     case 'L': return {'L':1,'m³':1000,'US gal':3.785411784,'imp gal':4.54609};
     case 'L/s': return {'L/s':1,'L/min':1/60,'m³/h':1/3.6,'US gpm':3.785411784/60};

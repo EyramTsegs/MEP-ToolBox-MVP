@@ -31,7 +31,7 @@ class _CoolingZone{
    detail=Calculators.acLoad(roomType:'',areaSqm:n('area'),ceilingHeight:n('height'),occupants:people.toInt(),sunExposure:sun,equipmentLoad:equipment);
    kw=detail['coolingLoadKw'] as double;
   }else{
-   detail=coolingHeatBalance(opaqueArea:n('wallA'),opaqueU:zeroIfUnused('wallA','wallU'),roofArea:n('roofA'),roofU:zeroIfUnused('roofA','roofU'),glassArea:n('glassA'),glassU:zeroIfUnused('glassA','glassU'),deltaT:n('deltaT'),solarIrradiance:n('irradiance'),shgc:n('shgc'),occupants:people.toInt(),sensiblePersonW:n('personS'),latentPersonW:n('personL'),lightingW:n('lights'),equipmentW:n('equip'),freshAirLs:n('fresh'),humidityDifferenceGkg:n('humidity'));
+   detail=coolingHeatBalance(opaqueArea:n('wallA'),opaqueU:zeroIfUnused('wallA','wallU'),roofArea:n('roofA'),roofU:zeroIfUnused('roofA','roofU'),glassArea:n('glassA'),glassU:zeroIfUnused('glassA','glassU'),deltaT:n('deltaT'),solarIrradiance:zeroIfUnused('glassA','irradiance'),shgc:zeroIfUnused('glassA','shgc'),occupants:people.toInt(),sensiblePersonW:n('personS'),latentPersonW:n('personL'),lightingW:n('lights'),equipmentW:n('equip'),freshAirLs:n('fresh'),humidityDifferenceGkg:zeroIfUnused('fresh','humidity'));
    kw=detail['coolingKw'] as double;
   }
   final unit=n('unit');
@@ -80,14 +80,14 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen>{
     ],
     if(z.mode=='Heat balance')...[
      const Text('Enter coincident peak design conditions and effective temperature differences. Use actual construction U-values and glazing data. Set unused surface areas to zero.'),
-     field(z,'wallA','Exposed opaque wall area','m²'),field(z,'wallU','Wall U-value','W/m²K'),
-     field(z,'roofA','Exposed roof area','m²'),field(z,'roofU','Roof U-value','W/m²K'),
-     field(z,'glassA','Exposed glass area','m²'),field(z,'glassU','Glazing U-value','W/m²K'),
-     field(z,'deltaT','Effective temperature difference','K'),field(z,'irradiance','Incident solar irradiance','W/m²'),field(z,'shgc','Solar heat gain coefficient','0–1'),
+     field(z,'wallA','Exposed opaque wall area','m²'),if(z.n('wallA')>0)field(z,'wallU','Wall U-value','W/m²K'),
+     field(z,'roofA','Exposed roof area','m²'),if(z.n('roofA')>0)field(z,'roofU','Roof U-value','W/m²K'),
+     field(z,'glassA','Exposed glass area','m²'),if(z.n('glassA')>0)field(z,'glassU','Glazing U-value','W/m²K'),
+     field(z,'deltaT','Effective temperature difference','K'),if(z.n('glassA')>0)...[field(z,'irradiance','Incident solar irradiance','W/m²'),field(z,'shgc','Solar heat gain coefficient','0–1')],
      field(z,'people','Occupants','No.'),field(z,'personS','Sensible heat per occupant','W'),field(z,'personL','Latent heat per occupant','W'),
      const Text('Occupant heat defaults are illustrative sedentary planning values; change for actual activity.'),
      field(z,'lights','Coincident lighting heat gain','W'),field(z,'equip','Coincident equipment heat gain','W'),
-     field(z,'fresh','Outdoor air plus infiltration','L/s'),field(z,'humidity','Outdoor minus indoor humidity ratio','g/kg'),
+     field(z,'fresh','Outdoor air plus infiltration','L/s'),if(z.n('fresh')>0)field(z,'humidity','Outdoor minus indoor humidity ratio','g/kg'),
     ],
     field(z,'reserve','Design allowance','%'),field(z,'site','Available cooling capacity factor','0–1'),
     field(z,'unit','Supplier unit capacity (0 = automatic)','BTU/h'),

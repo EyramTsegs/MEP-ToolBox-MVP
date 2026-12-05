@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../utils/field_calculators.dart';
 import '../utils/advanced_calculators.dart';
 import '../utils/design_selections.dart';
+import '../utils/service_design.dart';
+import 'ventilation_design_screen.dart';
 import 'field_calculator_screen.dart';
 import 'building_summary_screen.dart';
 import 'electrical_load_screen.dart';
@@ -36,7 +38,7 @@ final toolCatalog=<ToolEntry>[
  ToolEntry('Electrical','Cable voltage drop','Trial conductor screening',Icons.cable,(_)=>const CableSizingScreen()),
  ToolEntry('Mechanical','Air conditioning','Preliminary cooling capacity',Icons.ac_unit,(_)=>const AcCalculatorScreen()),
  ToolEntry('Lighting','Indoor lighting','Lumen method',Icons.lightbulb_outline,(_)=>const LightingDesignScreen()),
- ToolEntry('Plumbing','Fixture flow and bore','Preliminary water demand',Icons.plumbing,(_)=>const PlumbingSizingScreen()),
+ ToolEntry('Plumbing','Water supply pipe sizing','Fixture schedule, velocity and pressure',Icons.plumbing,(_)=>const PlumbingSizingScreen()),
  ToolEntry('BOQ','BOQ generator','Material schedule and exports',Icons.receipt_long,(_)=>const BoqGeneratorScreen()),
  ToolEntry('Electrical','Ohm’s law','DC / purely resistive circuit',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
  'Ohm’s law','I = V / R; P = V² / R','Use DC or a purely resistive load. Does not include AC reactance.',
@@ -48,11 +50,7 @@ final toolCatalog=<ToolEntry>[
  const [FieldInput('kw','Real power','kW',''),FieldInput('h','Hours per day','h','8'),FieldInput('d','Number of days','days','30'),FieldInput('rate','Energy tariff','GH₵/kWh','')],
  const [FieldOutput('daily','Daily energy','kWh'),FieldOutput('energy','Period energy','kWh'),FieldOutput('cost','Estimated cost','GH₵')],
  (v)=>FieldCalculators.energy(v['kw']!,v['h']!,v['d']!,v['rate']!)))),
- ToolEntry('Mechanical','Ventilation airflow','Air changes per hour',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
- 'Ventilation airflow','Q = area × height × ACH','Enter a verified target ACH; this does not establish minimum code ventilation.',
- const [FieldInput('a','Floor area','m²',''),FieldInput('h','Room height','m','2.7'),FieldInput('ach','Target air changes','1/h','')],
- const [FieldOutput('volume','Room volume','m³'),FieldOutput('flow','Airflow','m³/h'),FieldOutput('litres','Airflow','L/s')],
- (v)=>FieldCalculators.ventilation(v['a']!,v['h']!,v['ach']!)))),
+ ToolEntry('Mechanical','Ventilation airflow','Occupancy, air changes or known flow',Icons.calculate,(_)=>const VentilationDesignScreen()),
  ToolEntry('Mechanical','Duct area and diameter','Round duct sizing and trial velocity',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
  'Duct area and diameter','A = Q / (3600 × v); d = √(4A/π)','Trial round duct diameter is from an illustrative commercial series. Enter 0 to use the automatic trial size, or your actual proposed internal diameter; pressure loss, acoustic limits, and fittings remain separate.',
  const [FieldInput('q','Airflow','m³/h'),FieldInput('v','Maximum target velocity','m/s'),FieldInput('d','Actual trial internal diameter (0 = auto)','mm','0')],
@@ -160,6 +158,11 @@ final toolCatalog=<ToolEntry>[
  const [FieldInput('l','Horizontal run','m'),FieldInput('f','Vertical fall','mm')],
  const [FieldOutput('percent','Gradient','%'),FieldOutput('mmPerM','Fall per metre','mm/m')],
  (v)=>AdvancedCalculators.drainageSlope(v['l']!,v['f']!)))),
+ ToolEntry('Plumbing','Gravity drainage capacity','Partial-flow Manning capacity and pipe bore',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
+ 'Gravity drainage capacity','Q = A × R^(2/3) × √S / n','Hydraulic capacity screening for steady uniform flow in a circular gravity pipe. Enter verified design discharge, gradient, roughness, maximum depth and minimum permitted internal bore. Trial bore series is illustrative; verify actual supplier bore, traps, venting, gradient and self-cleansing at actual operating flow.',
+ const [FieldInput('q','Design discharge','L/s'),FieldInput('s','Gradient','%'),FieldInput('n','Manning roughness n',''),FieldInput('f','Maximum depth as percentage of bore','%'),FieldInput('d','Minimum permitted internal bore','mm'),FieldInput('l','Route length','m')],
+ const [FieldOutput('bore','Trial minimum internal bore','mm'),FieldOutput('capacity','Capacity at entered depth','L/s'),FieldOutput('velocityAtDesignDepth','Velocity at entered depth','m/s'),FieldOutput('fall','Required vertical fall','mm')],
+ (v)=>drainageCapacity(v['q']!,v['s']!,v['n']!,v['f']!,v['d']!,v['l']!)))),
  ToolEntry('Mechanical','AC operating energy','Cooling COP and electricity cost',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
  'AC operating energy','Input kW = cooling kW / COP; energy = input × time','Uses constant cooling load and COP; actual inverter performance and weather vary.',
  const [FieldInput('c','Delivered cooling','kW'),FieldInput('p','Operating COP',''),FieldInput('h','Hours/day','h','8'),FieldInput('d','Days','days','30'),FieldInput('r','Energy tariff','GH₵/kWh')],
