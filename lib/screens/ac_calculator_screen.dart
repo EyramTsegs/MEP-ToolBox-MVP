@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'ac_equipment_schedule_screen.dart';
 import '../utils/calculators.dart';
 import '../models/equipment_record.dart';
 import '../utils/catalogue_matches.dart';
@@ -73,6 +74,7 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen>{
   final completeInput=r!=null&&r.every((z)=>z['electricalInputKw'] is num);
   final electrical=completeInput?r.fold<double>(0,(s,z)=>s+(z['electricalInputKw'] as num).toDouble()):null;
   return Scaffold(appBar:AppBar(title:const Text('Air Conditioning Calculator')),body:SingleChildScrollView(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcEquipmentScheduleScreen())),icon:const Icon(Icons.list_alt),label:const Text('Building AC electrical / refrigerant schedule')),
    const Text('Calculate each cooled room independently. Use actual electrical input or rated COP for project load integration. Cooling capacity is not electrical power.'),
    for(final z in zones)Card(key:ValueKey(z.id),child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     TextField(controller:z.fields['name'],decoration:const InputDecoration(labelText:'Cooling zone / room name'),onChanged:(_)=>setState(clear)),
