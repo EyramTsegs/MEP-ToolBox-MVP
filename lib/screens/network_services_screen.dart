@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../utils/network_services.dart';
+import 'shared_ahu_screen.dart';
 import '../widgets/result_card.dart';
 import '../widgets/save_dialog.dart';
 
@@ -38,6 +39,7 @@ class _NetworkServicesScreenState extends State<NetworkServicesScreen>{
    const Text('Enter segments from the outlet upstream. Downstream segment 0 denotes the outlet. Use local coincident discharge, not cumulative discharge. This sizes a gravity tree using actual internal diameters, entered slopes and uniform partial-flow Manning hydraulics; no surcharge, storm routing, venting or code fixture units. Junctions assume matching inverts.'),
    field(settings,'bores','Available actual internal bores (mm, comma-separated)',numeric:false),field(settings,'roughness','Manning roughness n'),field(settings,'fill','Maximum flow depth (% bore, up to 80)'),field(settings,'minVelocity','Minimum velocity at design flow (m/s)'),field(settings,'maxVelocity','Maximum velocity at design flow (m/s)'),field(settings,'invert','Outlet invert elevation (m)'),
   ]else const Text('Calculate separate outdoor supply and exhaust totals for independently supplied zones. Select each zone method and enter applicable project rates. This is not a shared recirculating AHU ventilation-efficiency calculation; makeup air and fan pressure must be evaluated separately.'),
+  if(!drain)OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SharedAhuScreen())),child:const Text('Shared recirculating air handler')),
   for(var i=0;i<rows.length;i++)Card(key:ObjectKey(rows[i]),child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
    Text(drain?'Segment ${i+1}':'Zone ${i+1}'),field(rows[i],'name','Name',numeric:false),
    if(drain)...[

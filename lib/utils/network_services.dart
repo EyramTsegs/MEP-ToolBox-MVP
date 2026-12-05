@@ -88,3 +88,37 @@ Map<String,dynamic> zoneVentilation(List<VentZone> zones){
  if(!supply.isFinite||!exhaust.isFinite)throw ArgumentError('Total airflow outside supported range.');
  return {'outdoorSupplyLs':supply,'exhaustLs':exhaust,'netSupplyLs':supply-exhaust,'outdoorSupplyM3h':supply*3.6,'exhaustM3h':exhaust*3.6,'zones':rows};
 }
+
+class AhuZone {
+ final String name;
+ final double people,area,rp,ra,ez,primaryLs;
+ const AhuZone(this.name,this.people,this.area,this.rp,this.ra,this.ez,this.primaryLs);
+}
+/// Single-supply recirculating system, VRP Appendix A-style arithmetic.
+/// One ventilation design condition at a time. Rates are project inputs.
+Map<String,dynamic> sharedAhuVentilation(List<AhuZone> zones,{required double systemPeople,required double systemPrimaryLs}){
+ if(zones.length<2||zones.length>100)throw ArgumentError('Enter 2–100 zones for a shared air handler.');
+ FieldCalculators.check(systemPeople);FieldCalculators.check(systemPrimaryLs,positive:true);
+ if(systemPeople!=systemPeople.roundToDouble())throw ArgumentError('System population must be a whole number.');
+ double population=0,peopleFlow=0,areaFlow=0;
+ final rows=<Map<String,dynamic>>[];
+ for(final z in zones){
+  if(z.name.trim().isEmpty)throw ArgumentError('Name every zone.');
+  final o=ventilationDemand(z.people,z.area,z.rp,z.ra,z.ez);
+  FieldCalculators.check(z.primaryLs,positive:true);
+  final voz=o['litres']!,zpz=voz/z.primaryLs;
+  if(zpz>1)throw ArgumentError('${z.name}: required outdoor air exceeds minimum zone primary flow.');
+  population+=z.people;peopleFlow+=z.people*z.rp;areaFlow+=z.area*z.ra;
+  rows.add({'name':z.name,'breathingZoneLs':o['breathingZone'],'outdoorZoneLs':voz,'primaryLs':z.primaryLs,'zoneOutdoorFraction':zpz});
+ }
+ if(systemPeople>population)throw ArgumentError('Simultaneous system population cannot exceed total design zone population.');
+ final diversity=population==0?1.0:systemPeople/population;
+ final vou=diversity*peopleFlow+areaFlow,xs=vou/systemPrimaryLs;
+ if(!xs.isFinite||xs<=0||xs>1)throw ArgumentError('Uncorrected outdoor airflow is outside the entered system primary airflow.');
+ var ev=double.infinity;
+ for(final r in rows){final v=1+xs-(r['zoneOutdoorFraction'] as double);r['zoneEfficiency']=v;ev=math.min(ev,v);}
+ if(ev<=0||!ev.isFinite)throw ArgumentError('Invalid critical-zone ventilation efficiency.');
+ final vot=vou/ev;
+ if(!vot.isFinite||vot>systemPrimaryLs)throw ArgumentError('Corrected outdoor intake exceeds system primary airflow; revise the air distribution.');
+ return {'populationDiversity':diversity,'uncorrectedOutdoorLs':vou,'systemEfficiency':ev,'outdoorSupplyLs':vot,'outdoorSupplyM3h':vot*3.6,'systemPrimaryLs':systemPrimaryLs,'actualOutdoorFraction':vot/systemPrimaryLs,'zones':rows};
+}
