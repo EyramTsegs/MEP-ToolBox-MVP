@@ -155,7 +155,7 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
             if(o['zones'] is List){for(final zone in o['zones'] as List){if(zone is Map&&zone['fittingsRequired'] is num){added.add(EstimateLine('LED fitting (${zone['wattsPerFitting']} W) — ${zone['room']??''}','No.',(zone['fittingsRequired'] as num).toDouble(),0,0,'Verify lighting layout.'));}}}else{added.add(EstimateLine('LED fitting (${o['wattsPerFitting']??18} W)','No.',qty('fittingsRequired'),0,0,'Verify lighting layout.'));}
             break;
           case 'plumbing':
-            added.add(EstimateLine('Water pipe - size and length to verify','m',0,0,0,'Verify actual nominal pipe size.'));
+            if(o['outsideDiameterMm'] is num&&o['lengthM'] is num){added.add(EstimateLine('Water pipe ${o['materialSeries']} ${o['outsideDiameterMm']} mm OD','m',(o['lengthM'] as num).toDouble(),0,0,'Verify pressure class and fittings.'));}else{added.add(EstimateLine('Water pipe - size and length to verify','m',0,0,0,'Verify actual nominal pipe size.'));}
             break;
           case 'ac':
             if(o['zones'] is List){for(final zone in o['zones'] as List){if(zone is Map&&zone['unitCount'] is num){added.add(EstimateLine('AC unit (${zone['recommendedSizeBtu']} BTU/h) — ${zone['room']??''}','No.',(zone['unitCount'] as num).toDouble(),0,0,'Preliminary capacity; verify selection.'));}}}else{added.add(EstimateLine('AC unit (${o['recommendedSizeBtu']??'verify'} BTU/h)','No.',qty('unitCount'),0,0,'Preliminary capacity; verify selection.'));}
