@@ -1,56 +1,62 @@
 import 'dart:math' as math;
+import 'cable_reference.dart';
 
-const cableSource='IEC 60364-5-52:2009 B.52.2/B.52.4 (PVC copper), B.52.14; Schneider Electrical Installation Guide G12/G20/G22 and steady-state voltage drop. Ghana code applicability not verified.';
+const cableSource='IEC 60364-5-52:2009 B.52.2–5, B.52.14–17 via public technical guides. Ghana GS 1009:2024 not yet verified.';
 const cableSourceUrl='https://www.electrical-installation.org/enwiki/General_method_for_cable_sizing';
-const cableTwoSourceUrl='https://www.ti-soft.com/en/support/help/electricaldesign/standards/iec-60364-5-52/current-carrying-capacity/table_b_52_2';
+const cableTwoSourceUrl='https://www.asutpp.com/continuous-current-carrying-capacity.html';
 const cableDropSourceUrl='https://www.electrical-installation.org/enwiki/Calculation_of_voltage_drop_in_steady_load_conditions';
 const cableGroupSourceUrl='https://www.electrical-installation.org/enwiki/Recommended_simplified_approach_for_cable_sizing';
-
-// Limited copper PVC table: 30 C air, 70 C conductor, one circuit.
-// No interpolation of missing installation configurations.
-const cableSizes=<double>[1.5,2.5,4,6,10,16,25,35,50,70,95,120];
-const _two=<String,List<double>>{
- 'B1':[17.5,24,32,41,57,76,101,125,151,192,232,269],
- 'B2':[16.5,23,30,38,52,69,90,111,133,168,201,232],
- 'C':[19.5,27,36,46,63,85,112,138,168,213,258,299],
-};
-const _three=<String,List<double>>{
- 'B1':[15.5,21,28,36,50,68,89,110,134,171,207,239],
- 'B2':[15,20,27,34,46,62,80,99,118,149,179,206],
- 'C':[17.5,24,32,41,57,76,96,119,144,184,223,259],
-};
+const cableSizes=<double>[1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240,300];
 const cableTemps=<int,double>{10:1.22,15:1.17,20:1.12,25:1.06,30:1,35:0.94,40:0.87,45:0.79,50:0.71,55:0.61,60:0.50};
-const cableGroups=<int>[1,2,3,4,6,9];
-const _enclosed=<double>[1,0.8,0.7,0.7,0.55,0.5];
-const _wall=<double>[1,0.85,0.8,0.75,0.7,0.7];
-const _breakers=<double>[6,10,16,20,25,32,40,50,63];
+const cableGroups=<int>[1,2,3,4,5,6,7,8,9,12,16,20];
+const breakerRatings=<double>[6,10,16,20,25,32,40,50,63,80,100,125,160,200,250,315,400,500,630];
 void _number(double n,String name,{bool positive=false}){
  if(!n.isFinite||n<0||(positive&&n==0))throw ArgumentError('Enter a valid $name.');
 }
 Map<String,dynamic> selectCable({required double current,required double length,
  required int voltage,required double pf,required String method,
  required int temperature,required int circuits,required double dropLimit,
- required double minArea, double? faultKa,double? breakerKa,double? letThrough}){
- for(final e in {'current':current,'length':length,'power factor':pf,'voltage drop limit':dropLimit,'minimum area':minArea}.entries){_number(e.value,e.key,positive:true);}
- if(pf>1||dropLimit>100||![230,400].contains(voltage)||!_two.containsKey(method)||!cableTemps.containsKey(temperature)||!cableGroups.contains(circuits))throw ArgumentError('Unsupported cable configuration.');
- for(final n in [faultKa,breakerKa,letThrough]){if(n!=null)_number(n,'fault/protection input',positive:true);}
+ required double minArea, String material='Copper',String insulation='PVC',
+ bool terminals90=false,double soilResistivity=2.5,double burialDepth=0.7,
+ double? faultKa,double? breakerKa,double? letThrough,double? breakerOverride,
+ Map<double,double>? manufacturerRatings,String? manufacturerSource,double? manufacturerK,
+ double otherFactor=1,double overloadRatio=1.45}){
+ for(final e in {'current':current,'length':length,'power factor':pf,'voltage drop limit':dropLimit,'minimum area':minArea,'other correction factor':otherFactor,'overload ratio':overloadRatio}.entries){_number(e.value,e.key,positive:true);}
+ if(pf>1||dropLimit>100||otherFactor>1||overloadRatio<1||![230,400].contains(voltage))throw ArgumentError('Unsupported circuit parameters.');
+ final buried=method.startsWith('D');
+ if(buried&&(circuits!=1||!burialDepth.isFinite||burialDepth<=0||burialDepth>0.8))throw ArgumentError('Buried reference is limited to one circuit and depth up to 0.8 m; grouped or deeper runs require a validated manufacturer rating.');
+ final effectiveInsulation=insulation=='PVC'||terminals90?insulation:'PVC';
+ final tf=temperatureFactors(effectiveInsulation,method);
+ final temperatureKey=tf.keys.where((t)=>t>=temperature).firstOrNull;
+ if(temperatureKey==null||temperature<10)throw ArgumentError('Temperature outside supported reference range.');
+ if(!airGrouping.containsKey(circuits))throw ArgumentError('Select a supported circuit grouping count.');
+ for(final n in [faultKa,breakerKa,letThrough,breakerOverride,manufacturerK]){if(n!=null)_number(n,'fault/protection input',positive:true);}
  if((faultKa==null)!=(breakerKa==null))throw ArgumentError('Enter both prospective fault current and breaker breaking capacity, or leave both blank.');
- final breaker=_breakers.where((n)=>n>=current).firstOrNull;
- if(breaker==null)throw ArgumentError('Load exceeds the supported 63 A breaker range; use the dedicated feeder/protection design.');
- if(faultKa!=null&&breakerKa!<faultKa)throw ArgumentError('Entered breaker breaking capacity is below prospective fault current.');
- final kt=cableTemps[temperature]!,kg=(method=='C'?_wall:_enclosed)[cableGroups.indexOf(circuits)];
- final ratings=(voltage==230?_two:_three)[method]!;
- for(var i=0;i<cableSizes.length;i++){
-  final area=cableSizes[i],iz=ratings[i]*kt*kg;
-  if(area<minArea||iz<breaker)continue;
-  // Conservative resistance assumption; steady-state lagging PF.
-  final drop=(voltage==230?2:math.sqrt(3))*current*length/1000*(23.7/area*pf+0.08*math.sqrt(1-pf*pf));
+ final breaker=breakerOverride??breakerRatings.where((n)=>n>=current).firstOrNull;
+ if(breaker==null||breaker<current)throw ArgumentError('No supported breaker rating, or entered breaker is below the design current.');
+ if(faultKa!=null&&breakerKa!<faultKa)throw ArgumentError('Entered breaking capacity is below prospective fault current.');
+ final kt=tf[temperatureKey]!,kg=buried?1.0:airGrouping[circuits]!;
+ final ks=soilCorrection(method,soilResistivity);
+ final ratings=manufacturerRatings??cableRatings(material,effectiveInsulation,voltage==230?2:3,method);
+ if(manufacturerRatings!=null&&(manufacturerSource==null||manufacturerSource.trim().isEmpty))throw ArgumentError('Identify the manufacturer rating source and its reference installation conditions.');
+ final sizes=ratings.keys.toList()..sort();
+ if(sizes.isEmpty)throw ArgumentError('No cable ratings available for these conditions.');
+ final copper=material=='Copper';
+ final k=manufacturerK??(effectiveInsulation=='PVC'?(copper?115.0:76.0):(copper?143.0:94.0));
+ // Conservative operating-temperature resistivity; 0.08 ohm/km reactance approximation.
+ final rho=(copper?23.7:38.0)*(effectiveInsulation=='PVC'?1:1.065);
+ for(final area in sizes){
+  final ref=ratings[area]!;
+  _number(area,'conductor area',positive:true);_number(ref,'reference ampacity',positive:true);
+  final iz=ref*kt*kg*ks*otherFactor;
+  if(area<minArea||iz<breaker||overloadRatio*breaker>1.45*iz)continue;
+  final drop=(voltage==230?2:math.sqrt(3))*current*length/1000*(rho/area*pf+0.08*math.sqrt(1-pf*pf));
   final percent=drop/voltage*100;
   if(!percent.isFinite||percent>dropLimit)continue;
-  if(letThrough!=null&&letThrough>math.pow(115*area,2))continue;
-  return {'areaMm2':area,'breakerA':breaker,'referenceA':ratings[i],'correctedA':iz,'temperatureFactor':kt,'groupFactor':kg,'dropV':drop,'dropPercent':percent,'breakingCapacityChecked':faultKa!=null,'thermalChecked':letThrough!=null,'source':cableSource,'sourceUrl':cableSourceUrl,'twoLoadedSource':cableTwoSourceUrl,'groupSource':cableGroupSourceUrl,'dropSource':cableDropSourceUrl};
+  if(letThrough!=null&&letThrough>math.pow(k*area,2))continue;
+  return {'areaMm2':area,'breakerA':breaker,'material':material,'insulation':insulation,'ratingBasis':effectiveInsulation,'referenceA':ref,'correctedA':iz,'temperatureFactor':kt,'groupFactor':kg,'soilFactor':ks,'otherFactor':otherFactor,'dropV':drop,'dropPercent':percent,'breakingCapacityChecked':faultKa!=null,'thermalChecked':letThrough!=null,'source':manufacturerRatings==null?cableSource:manufacturerSource,'sourceUrl':cableSourceUrl,'twoLoadedSource':cableTwoSourceUrl,'groupSource':cableGroupSourceUrl,'dropSource':cableDropSourceUrl};
  }
- throw ArgumentError('No cable in the supported range meets every entered check. Review the load, route, minimum area and installation conditions.');
+ throw ArgumentError('No conductor in this reference catalogue meets all entered checks. Review installation, protection, load and route, or use a verified manufacturer rating.');
 }
 
 const generatorRatings=<double>[5,7.5,10,12.5,15,20,25,30,40,50,60,75,100,125,150,200,250,300,400,500,625,750,1000,1250,1500,2000];
