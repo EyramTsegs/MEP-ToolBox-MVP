@@ -4,6 +4,7 @@ import '../utils/advanced_calculators.dart';
 import '../utils/design_selections.dart';
 import '../utils/service_design.dart';
 import 'ventilation_design_screen.dart';
+import 'network_services_screen.dart';
 import 'field_calculator_screen.dart';
 import 'building_summary_screen.dart';
 import 'electrical_load_screen.dart';
@@ -54,6 +55,7 @@ final toolCatalog=<ToolEntry>[
  const [FieldInput('kw','Real power','kW',''),FieldInput('h','Hours per day','h','8'),FieldInput('d','Number of days','days','30'),FieldInput('rate','Energy tariff','GH₵/kWh','')],
  const [FieldOutput('daily','Daily energy','kWh'),FieldOutput('energy','Period energy','kWh'),FieldOutput('cost','Estimated cost','GH₵')],
  (v)=>FieldCalculators.energy(v['kw']!,v['h']!,v['d']!,v['rate']!)))),
+ ToolEntry('Mechanical','Multi-zone ventilation','Outdoor supply and exhaust schedules',Icons.air,(_)=>const NetworkServicesScreen(drainage:false)),
  ToolEntry('Mechanical','Ventilation airflow','Occupancy, air changes or known flow',Icons.calculate,(_)=>const VentilationDesignScreen()),
  ToolEntry('Mechanical','Duct area and diameter','Round duct sizing and trial velocity',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
  'Duct area and diameter','A = Q / (3600 × v); d = √(4A/π)','Trial round duct diameter is from an illustrative commercial series. Enter 0 to use the automatic trial size, or your actual proposed internal diameter; pressure loss, acoustic limits, and fittings remain separate.',
@@ -163,6 +165,7 @@ final toolCatalog=<ToolEntry>[
  const [FieldInput('l','Horizontal run','m'),FieldInput('f','Vertical fall','mm')],
  const [FieldOutput('percent','Gradient','%'),FieldOutput('mmPerM','Fall per metre','mm/m')],
  (v)=>AdvancedCalculators.drainageSlope(v['l']!,v['f']!)))),
+ ToolEntry('Plumbing','Gravity drainage network','Connected gravity pipe sizing and invert schedule',Icons.account_tree,(_)=>const NetworkServicesScreen(drainage:true)),
  ToolEntry('Plumbing','Gravity drainage capacity','Partial-flow Manning capacity and pipe bore',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
  'Gravity drainage capacity','Q = A × R^(2/3) × √S / n','Hydraulic capacity screening for steady uniform flow in a circular gravity pipe. Enter verified design discharge, gradient, roughness, maximum depth and minimum permitted internal bore. Trial bore series is illustrative; verify actual supplier bore, traps, venting, gradient and self-cleansing at actual operating flow.',
  const [FieldInput('q','Design discharge','L/s'),FieldInput('s','Gradient','%'),FieldInput('n','Manning roughness n',''),FieldInput('f','Maximum depth as percentage of bore','%'),FieldInput('d','Minimum permitted internal bore','mm'),FieldInput('l','Route length','m')],
