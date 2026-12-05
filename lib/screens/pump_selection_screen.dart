@@ -35,7 +35,7 @@ class _PumpSelectionScreenState extends State<PumpSelectionScreen>{
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Manufacturer pump selection')),body:ListView(padding:const EdgeInsets.all(16),children:[
   const Text('Compare actual manufacturer curves at the calculated system operating point (water, fixed speed, H = static head + friction × (Q/Qdesign)²). Enter measured or catalogue data for the same impeller and speed. No extrapolation.'),
   field(settings,'design','Minimum design flow (m³/h)'),field(settings,'static','Static head including required terminal pressure (m)'),field(settings,'loss','Friction head at design flow (m)'),field(settings,'maximum','Maximum permissible system flow (m³/h)'),field(settings,'npsha','Minimum available NPSH over operating range (m)'),field(settings,'margin','Required NPSH margin (m)'),
-  for(var i=0;i<models.length;i++)Card(key:ObjectKey(models[i]),child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+  for(var i=0;i<models.length;i++)Card(key:ObjectKey(models[i]),child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[
    field(models[i],'model','Model, speed and impeller',numeric:false),field(models[i],'source','Manufacturer datasheet source and revision',numeric:false),field(models[i],'motor','Motor shaft rating (kW)'),field(models[i],'min','Manufacturer minimum permitted flow (m³/h)'),field(models[i],'max','Manufacturer maximum permitted flow (m³/h)'),
    field(models[i],'curve','Curve rows: m³/h, m head, efficiency %, NPSHr m',numeric:false,lines:5),
    TextButton(onPressed:()=>setState((){models.removeAt(i);clear();}),child:const Text('Remove candidate')),
