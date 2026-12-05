@@ -45,8 +45,8 @@ class _FieldCalculatorScreenState extends State<FieldCalculatorScreen> {
       final choices=[for(final r in records)for(final t in dutyTransfers(widget.tool.title,r))(record:r,transfer:t)];
       if(!mounted)return;
       final index=await showDialog<int>(context:context,builder:(ctx)=>SimpleDialog(title:const Text('Choose saved calculation input'),children:[
-        const Padding(padding:EdgeInsets.all(12),child:Text('Transfer the selected duty only. Check that project, system and design conditions match; other inputs remain editable.')),
-        if(choices.isEmpty)const Padding(padding:EdgeInsets.all(12),child:Text('No compatible saved calculations.')),
+        const Padding(padding:EdgeInsets.all(16),child:Text('Transfer the selected duty only. Check that project, system and design conditions match; other inputs remain editable.')),
+        if(choices.isEmpty)const Padding(padding:EdgeInsets.all(16),child:Text('No compatible saved calculations.')),
         for(var i=0;i<choices.length;i++)SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,i),child:Text('${projects.where((p)=>p.id==choices[i].record.projectId).map((p)=>p.name).firstOrNull??'Project'} — ${choices[i].record.label.isEmpty?choices[i].record.type:choices[i].record.label}\n${choices[i].transfer.label}')),
         SimpleDialogOption(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
       ]));
@@ -83,7 +83,7 @@ class _FieldCalculatorScreenState extends State<FieldCalculatorScreen> {
     final tool=widget.tool;
     return Scaffold(appBar:AppBar(title:Text(tool.title)),
       body:SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.all(16),
-        child:Form(key:_form,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,
+        child:Form(key:_form,child:Column(spacing:12,crossAxisAlignment:CrossAxisAlignment.stretch,
           children:[
             Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(
               crossAxisAlignment:CrossAxisAlignment.start,children:[
