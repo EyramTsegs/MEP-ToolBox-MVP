@@ -40,8 +40,9 @@ const categories=<String,IconData>{
 };
 final toolCatalog=<ToolEntry>[
  ToolEntry('Site tools','Building MEP summary','Consolidate saved room calculations',Icons.apartment,(_)=>const BuildingSummaryScreen()),
- ToolEntry('Electrical','Room-by-room electrical design','Loads, circuits, phase allocation, DBs and feeders',Icons.account_tree,(_)=>const ElectricalDesignScreen()),
- ToolEntry('Electrical','Electrical load','Current and apparent power',Icons.electrical_services,(_)=>const ElectricalLoadScreen()),
+ ToolEntry('Electrical','Electrical load','Detailed room, circuit, phase and DB schedules',Icons.electrical_services,(_)=>const ElectricalDesignScreen()),
+ ToolEntry('Electrical','Distribution board and circuit sizing','Shared detailed electrical design',Icons.account_tree,(_)=>const ElectricalDesignScreen()),
+ ToolEntry('Electrical','Quick electrical load','Known total or simplified load list',Icons.calculate,(_)=>const ElectricalLoadScreen()),
  ToolEntry('Electrical','Automatic cable selection','Ampacity, derating and breaker screening',Icons.cable,(_)=>const AutomaticCableScreen()),
  ToolEntry('Electrical','Cable voltage drop','Trial conductor screening',Icons.cable,(_)=>const CableSizingScreen()),
  ToolEntry('Mechanical','Air conditioning','Preliminary cooling capacity',Icons.ac_unit,(_)=>const AcCalculatorScreen()),

@@ -53,16 +53,19 @@ Map<String,dynamic> roomElectricalDesign({required List<LoadRoom> rooms,required
  for(final c in circuits){if(c.name.trim().isEmpty||!boardMap.containsKey(c.board)||!(voltage==230?['Auto','L1']:['Auto','L1','L2','L3','3P']).contains(c.phase))throw ArgumentError('Invalid board or phase for ${c.name}.');}
  final n=voltage==400?3:1,phaseV=voltage==400?400/math.sqrt(3):230.0;
  final loads={for(final c in circuits)c.id:_Load()},roomRows=<Map<String,dynamic>>[],total=_Load();
- final usedRooms=<String>{},usedItems=<int>{};
+ final usedRooms=<String>{},usedItems=<int>{},usedSources=<String>{};
  for(final r in rooms){
   final identity=[r.building,r.floor,r.name].map((v)=>v.trim().toLowerCase()).join('|');
   if(r.name.trim().isEmpty||r.items.isEmpty||!usedRooms.add(identity))throw ArgumentError('Name every room uniquely within its building and floor, and add its equipment.');
   final rl=_Load(),items=<Map<String,dynamic>>[];
   for(final item in r.items){
    if(!usedItems.add(item.id)||!loads.containsKey(item.circuit))throw ArgumentError('Assign every appliance to a valid final circuit and avoid repeated item IDs.');
+   final expected=circuitMap[item.circuit]!.phase=='3P'?'400V3P':'230V';
+   if(item.connection!=expected)throw ArgumentError('Equipment supply does not match its assigned circuit: ${item.name.isEmpty?item.kind:item.name}.');
+   if(item.sourceRef.isNotEmpty&&!usedSources.add(item.sourceRef))throw ArgumentError('The same imported equipment zone appears twice.');
    final one=_Load()..add(item);
    loads[item.circuit]!.merge(one);rl.merge(one);total.merge(one);
-   items.add({...item.toJson(),'circuitId':item.circuit,'powerFactor':double.parse(item.powerFactor),'additionalStartingKvaEach':double.parse(item.startingKva),...one.toJson()});
+   items.add({...item.toJson(),'circuitId':item.circuit,'powerFactor':double.parse(item.powerFactor),'additionalStartingKvaEach':double.parse(item.startingKva),'connection':item.connection,if(item.sourceRef.isNotEmpty)'sourceRef':item.sourceRef,...one.toJson()});
   }
   roomRows.add({'room':r.name,'building':r.building,'floor':r.floor,'items':items,...rl.toJson()});
  }
@@ -99,7 +102,7 @@ Map<String,dynamic> roomElectricalDesign({required List<LoadRoom> rooms,required
  }
  final phaseA=global.map((v)=>v*1000/phaseV).toList(),maxA=_max(phaseA);
  final mainBreaker=breakerRatings.where((v)=>v>=maxA).firstOrNull;
- final main=<String,dynamic>{'name':'Main distribution board','phaseCurrentA':phaseA,'maxPhaseA':maxA,'outgoingFeeders':boards.length,'minimumWaysPerPhase':(boards.length*(1+sparePercent/100)).ceil(),'trialIncomerA':mainBreaker,'trialBusbarMinimumA':mainBreaker};
+ final main=<String,dynamic>{'name':'Main distribution board','phaseCurrentA':phaseA,'maxPhaseA':maxA,'outgoingFeeders':boards.length,'minimumWaysPerPhase':(boards.length*(1+sparePercent/100)).ceil(),'trialWaysPerPhase':_ways.where((v)=>v>=(boards.length*(1+sparePercent/100)).ceil()).firstOrNull,'trialIncomerA':mainBreaker,'trialBusbarMinimumA':mainBreaker};
  if(sizeRoutes){
   if(mainRoute==null)throw ArgumentError('Enter the incoming main cable conditions.');
   final m=mainRoute.size(maxA,voltage,feeder:true);main['cable']=m;

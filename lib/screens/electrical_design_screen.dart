@@ -6,6 +6,7 @@ import '../utils/cable_reference.dart';
 import '../utils/equipment_selection.dart';
 import '../utils/electrical_design.dart';
 import '../utils/load_schedule.dart';
+import '../utils/equipment_load_import.dart';
 import '../widgets/load_schedule_editor.dart';
 import '../widgets/result_card.dart';
 import '../widgets/save_dialog.dart';
@@ -28,7 +29,7 @@ class _ElectricalDesignScreenState extends State<ElectricalDesignScreen>{
  double n(Map<String,String> m,String key){final v=double.tryParse(m[key]??'');if(v==null||!v.isFinite)throw ArgumentError('Enter valid $key.');return v;}
  int whole(Map<String,String> m,String key){final v=int.tryParse(m[key]??'');if(v==null)throw ArgumentError('Enter a whole number for $key.');return v;}
  DesignRoute route(Map<String,String> m)=>DesignRoute(length:n(m,'length'),drop:n(m,'drop'),minArea:n(m,'min'),temperature:whole(m,'temperature'),groups:m['method']!.startsWith('D')?1:whole(m,'groups'),method:m['method']!,material:m['material']!,insulation:m['insulation']!,terminals90:m['terminals90']=='true',otherFactor:n(m,'other'),soil:m['method']!.startsWith('D')?n(m,'soil'):2.5,depth:m['method']!.startsWith('D')?n(m,'depth'):0.7);
- Map<String,dynamic> raw()=>{'designVersion':1,'voltage':voltage,'sizeRoutes':sizeRoutes,'settings':Map<String,String>.from(settings),'main':Map<String,String>.from(main),'boards':boards.map((m)=>Map<String,String>.from(m)).toList(),'circuits':circuits.map((m)=>Map<String,String>.from(m)).toList(),'rooms':[for(final r in rooms){'id':r.id,'name':r.name,'building':r.building,'floor':r.floor,'items':[for(final i in r.items){'id':i.id,'kind':i.kind,'name':i.name,'quantity':i.quantity,'watts':i.watts,'simultaneous':i.simultaneous,'backup':i.backup,'circuit':i.circuit,'powerFactor':i.powerFactor,'startingKva':i.startingKva}]}]};
+ Map<String,dynamic> raw()=>{'designVersion':1,'voltage':voltage,'sizeRoutes':sizeRoutes,'settings':Map<String,String>.from(settings),'main':Map<String,String>.from(main),'boards':boards.map((m)=>Map<String,String>.from(m)).toList(),'circuits':circuits.map((m)=>Map<String,String>.from(m)).toList(),'rooms':[for(final r in rooms){'id':r.id,'name':r.name,'building':r.building,'floor':r.floor,'items':[for(final i in r.items){'id':i.id,'kind':i.kind,'name':i.name,'quantity':i.quantity,'watts':i.watts,'simultaneous':i.simultaneous,'backup':i.backup,'circuit':i.circuit,'powerFactor':i.powerFactor,'startingKva':i.startingKva,'connection':i.connection,'sourceRef':i.sourceRef}]}]};
  Future<void> restore()async{
   setState(()=>loading=true);
   try{
@@ -44,9 +45,39 @@ class _ElectricalDesignScreenState extends State<ElectricalDesignScreen>{
    final d=jsonDecode(picked.inputJson) as Map<String,dynamic>;
    if(d['designVersion']!=1)throw ArgumentError('Unsupported saved design version.');
    final bs=(d['boards'] as List).map((m)=>Map<String,String>.from(m as Map)).toList(),cs=(d['circuits'] as List).map((m)=>Map<String,String>.from(m as Map)).toList();
-   final rs=[for(final r in d['rooms'] as List)LoadRoom(r['id'] as int,name:r['name'] as String,building:r['building'] as String,floor:r['floor'] as String,items:[for(final i in r['items'] as List)LoadItem(id:i['id'] as int,kind:i['kind'] as String,name:i['name'] as String,quantity:i['quantity'] as String,watts:i['watts'] as String,simultaneous:i['simultaneous'] as String,backup:i['backup'] as bool,circuit:i['circuit'] as String,powerFactor:i['powerFactor'] as String,startingKva:i['startingKva'] as String)])];
+   final rs=[for(final r in d['rooms'] as List)LoadRoom(r['id'] as int,name:r['name'] as String,building:r['building'] as String,floor:r['floor'] as String,items:[for(final i in r['items'] as List)LoadItem(id:i['id'] as int,kind:i['kind'] as String,name:i['name'] as String,quantity:i['quantity'] as String,watts:i['watts'] as String,simultaneous:i['simultaneous'] as String,backup:i['backup'] as bool,circuit:i['circuit'] as String,powerFactor:i['powerFactor'] as String,startingKva:i['startingKva'] as String,connection:i['connection'] as String? ?? '230V',sourceRef:i['sourceRef'] as String? ?? '')])];
    setState((){voltage=d['voltage'] as int;sizeRoutes=d['sizeRoutes'] as bool;settings.addAll(Map<String,String>.from(d['settings'] as Map));main=Map<String,String>.from(d['main'] as Map);boards=bs;circuits=cs;rooms=rs;boardId=1;while(boards.any((b)=>b['id']=='DB$boardId')){boardId++;}circuitId=1;while(circuits.any((c)=>c['id']=='C$circuitId')){circuitId++;}revision++;clear();});
   }catch(_){if(mounted)setState(()=>error='Unable to reopen detailed electrical schedule.');}
+  finally{if(mounted)setState(()=>loading=false);}
+ }
+ Future<void> importEquipment()async{
+  if(rooms.isEmpty||circuits.isEmpty){setState(()=>error='Add a room and a final circuit first.');return;}
+  setState(()=>loading=true);
+  try{
+   final all=await StorageService.instance.getAllCalculations(),projects=await StorageService.instance.getProjects();
+   final used=rooms.expand((r)=>r.items).map((i)=>i.sourceRef).toSet();
+   final options=[for(final record in all)for(final item in equipmentLoads(record))if(!used.contains(item.ref))(record:record,item:item)];
+   if(!mounted)return;
+   final picked=await showDialog<int>(context:context,builder:(ctx)=>SimpleDialog(title:const Text('Import saved lighting or AC load'),children:[
+    const Padding(padding:EdgeInsets.all(12),child:Text('Only records with established electrical input are shown. Select the correct project and room, and do not import overlapping revisions.')),
+    if(options.isEmpty)const Padding(padding:EdgeInsets.all(12),child:Text('No new compatible equipment-zone records.')),
+    for(var i=0;i<options.length;i++)SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,i),child:Text('${projects.where((p)=>p.id==options[i].record.projectId).map((p)=>p.name).firstOrNull??'Project'} — ${options[i].item.name}: ${options[i].item.quantity} × ${options[i].item.wattsEach.toStringAsFixed(1)} W')),
+    SimpleDialogOption(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
+   ]));
+   if(picked==null||!mounted)return;
+   final item=options[picked].item;
+   var target=rooms.where((r)=>r.name.trim().toLowerCase()==item.room.trim().toLowerCase()).firstOrNull?.id??rooms.first.id;
+   var circuit=circuits.first['id']!;
+   final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(title:const Text('Assign imported equipment'),content:Column(mainAxisSize:MainAxisSize.min,children:[
+    Text(item.name),
+    DropdownButtonFormField<int>(initialValue:target,isExpanded:true,decoration:const InputDecoration(labelText:'Room'),items:[for(final r in rooms)DropdownMenuItem(value:r.id,child:Text([r.building,r.floor,r.name.isEmpty?'Room ${r.id}':r.name].where((v)=>v.isNotEmpty).join(' / '),overflow:TextOverflow.ellipsis))],onChanged:(v){if(v!=null)refresh(()=>target=v);}),
+    DropdownButtonFormField<String>(initialValue:circuit,isExpanded:true,decoration:const InputDecoration(labelText:'Final circuit'),items:[for(final c in circuits)DropdownMenuItem(value:c['id']!,child:Text('${c['id']} — ${c['name']}',overflow:TextOverflow.ellipsis))],onChanged:(v){if(v!=null)refresh(()=>circuit=v);}),
+    const Text('Confirm actual equipment supply, power factor and backup requirements after import.'),
+   ]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Import'))])));
+   if(confirmed!=true||!mounted)return;
+   final next=[0,...rooms.map((r)=>r.id),...rooms.expand((r)=>r.items.map((i)=>i.id))].reduce((a,b)=>a>b?a:b)+1;
+   setState((){rooms=rooms.map((r)=>r.id==target?r.copy(items:[...r.items,item.toItem(next,circuit)]):r).toList();clear();});
+  }catch(_){if(mounted)setState(()=>error='Unable to import saved equipment loads.');}
   finally{if(mounted)setState(()=>loading=false);}
  }
  void calculate(){setState(clear);try{
@@ -90,6 +121,7 @@ class _ElectricalDesignScreenState extends State<ElectricalDesignScreen>{
   ]))),
   OutlinedButton(onPressed:circuits.length>=120?null:addCircuit,child:const Text('Add final circuit')),
   const SizedBox(height:12),Text('3. Rooms and equipment',style:Theme.of(context).textTheme.titleLarge),
+  OutlinedButton(onPressed:loading?null:importEquipment,child:const Text('Import lighting / AC equipment load')),
   LoadScheduleEditor(rooms:rooms,detailed:true,circuitNames:circuits.map((c)=>c['id']!).toList(),circuitLabels:{for(final c in circuits)c['id']!:'${c['id']} — ${c['name']} / ${boards.firstWhere((b)=>b['id']==c['board'])['name']}'},onChanged:(r)=>setState((){rooms=r;clear();})),
   FilledButton(onPressed:calculate,child:const Text('Calculate complete electrical schedule')),
   if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
@@ -98,7 +130,7 @@ class _ElectricalDesignScreenState extends State<ElectricalDesignScreen>{
    for(final r in result!['rooms'] as List)ResultCard(title:[r['building'],r['floor'],r['room']].where((v)=>v.toString().isNotEmpty).join(' / '),rows:[ResultRow('Connected','${f(r['connectedKw'])} kW'),ResultRow('Demand','${f(r['demandKw'])} kW / ${f(r['demandKva'])} kVA'),ResultRow('Backup','${f(r['backupKw'])} kW'),for(final i in r['items'] as List)ResultRow('${i['equipment']} × ${i['quantity']} (${i['circuitId']})','${f(i['demandKw'])} kW')]),
    for(final c in result!['circuits'] as List)ResultCard(title:'${c['board']} / ${c['name']} — ${c['phase']}',isWarning:true,rows:[ResultRow('Rooms',(c['rooms'] as List).join(', ')),ResultRow('Connected circuit current','${f(c['designCurrentA'])} A'),ResultRow('Demand current','${f(c['demandCurrentA'])} A'),...cableRows(c['cable']),if(c['pathDropScreenPercent']!=null)ResultRow('End-to-end drop screen','${f(c['pathDropScreenPercent'])}% — ${c['pathDropPass']==true?'within entered limit':'exceeds entered limit'}')],note:'Final circuit sizing uses connected demand before room diversity. Confirm fault protection and circuit application.'),
    for(final b in result!['boards'] as List)ResultCard(title:b['name'] as String,rows:[ResultRow('Phase demand currents (A)',phases(b['phaseCurrentA'])),ResultRow('Occupied ways by phase',(b['usedWaysPerPhase'] as List).join(' / ')),ResultRow('Required ways per phase','${b['minimumWaysPerPhase']}'),ResultRow('Trial ways per phase','${b['trialWaysPerPhase']??'Outside example range'}'),ResultRow('Trial incomer','${f(b['trialIncomerA'])} A'),ResultRow('Minimum trial busbar','${f(b['trialBusbarMinimumA'])} A'),...cableRows(b['feeder'])],note:'Way counts represent outgoing pole positions, not enclosure DIN modules. Confirm device module widths, RCDs, surge protection, busbar and fault ratings.'),
-   ResultCard(title:'Main distribution board',rows:[ResultRow('Phase current (A)',phases(result!['mainBoard']['phaseCurrentA'])),ResultRow('Outgoing DB feeders','${result!['mainBoard']['outgoingFeeders']}'),ResultRow('Minimum ways per phase','${result!['mainBoard']['minimumWaysPerPhase']}'),ResultRow('Trial incomer','${f(result!['mainBoard']['trialIncomerA'])} A'),...cableRows(result!['mainBoard']['cable'])],note:'Trial ratings only. Verify supply capacity, neutral loading, isolation, discrimination and assembly short-circuit withstand.'),
+   ResultCard(title:'Main distribution board',rows:[ResultRow('Phase current (A)',phases(result!['mainBoard']['phaseCurrentA'])),ResultRow('Outgoing DB feeders','${result!['mainBoard']['outgoingFeeders']}'),ResultRow('Minimum ways per phase','${result!['mainBoard']['minimumWaysPerPhase']}'),ResultRow('Trial ways per phase','${result!['mainBoard']['trialWaysPerPhase']??'Outside example range'}'),ResultRow('Trial incomer','${f(result!['mainBoard']['trialIncomerA'])} A'),...cableRows(result!['mainBoard']['cable'])],note:'Trial ratings only. Verify supply capacity, neutral loading, isolation, discrimination and assembly short-circuit withstand.'),
    if(sizeRoutes&&result!['pathDropPass']!=true)const Text('At least one complete route exceeds the entered drop limit. Revise route allowances and recalculate.'),
    OutlinedButton(onPressed:()=>showSaveCalculationDialog(context,calcType:'Room electrical design',inputData:snapshot!,outputData:result!),child:const Text('Save entire detailed design to project')),
   ],

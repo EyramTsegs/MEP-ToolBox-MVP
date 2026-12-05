@@ -12,10 +12,10 @@ const applianceWatts=<String,double>{
 };
 class LoadItem{
  final int id;
- final String kind,name,quantity,watts,simultaneous,circuit,powerFactor,startingKva;
+ final String kind,name,quantity,watts,simultaneous,circuit,powerFactor,startingKva,connection,sourceRef;
  final bool backup;
- const LoadItem({required this.id,this.kind='Custom equipment',this.name='',this.quantity='1',this.watts='',this.simultaneous='100',this.backup=true,this.circuit='',this.powerFactor='1',this.startingKva='0'});
- LoadItem copy({String? kind,String? name,String? quantity,String? watts,String? simultaneous,bool? backup,String? circuit,String? powerFactor,String? startingKva})=>LoadItem(id:id,kind:kind??this.kind,name:name??this.name,quantity:quantity??this.quantity,watts:watts??this.watts,simultaneous:simultaneous??this.simultaneous,backup:backup??this.backup,circuit:circuit??this.circuit,powerFactor:powerFactor??this.powerFactor,startingKva:startingKva??this.startingKva);
+ const LoadItem({required this.id,this.kind='Custom equipment',this.name='',this.quantity='1',this.watts='',this.simultaneous='100',this.backup=true,this.circuit='',this.powerFactor='1',this.startingKva='0',this.connection='230V',this.sourceRef=''});
+ LoadItem copy({String? kind,String? name,String? quantity,String? watts,String? simultaneous,bool? backup,String? circuit,String? powerFactor,String? startingKva,String? connection,String? sourceRef})=>LoadItem(id:id,kind:kind??this.kind,name:name??this.name,quantity:quantity??this.quantity,watts:watts??this.watts,simultaneous:simultaneous??this.simultaneous,backup:backup??this.backup,circuit:circuit??this.circuit,powerFactor:powerFactor??this.powerFactor,startingKva:startingKva??this.startingKva,connection:connection??this.connection,sourceRef:sourceRef??this.sourceRef);
  double get connectedW{
   final q=int.tryParse(quantity),w=double.tryParse(watts);
   if(q==null||q<=0||w==null||!w.isFinite||w<=0||(kind=='Custom equipment'&&name.trim().isEmpty))throw ArgumentError('Enter a name, positive whole quantity and equipment input wattage.');
