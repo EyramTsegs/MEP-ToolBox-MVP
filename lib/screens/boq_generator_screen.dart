@@ -14,6 +14,7 @@ import '../models/estimate.dart';
 import '../services/storage_service.dart';
 import '../services/xlsx_export.dart';
 import '../services/report_theme.dart';
+import '../widgets/form_dialog.dart';
 
 final _format = NumberFormat('#,##0.00','en_US');
 String _gh(double n) => 'GH₵${_format.format(n)}';
@@ -27,7 +28,7 @@ Future<EstimateLine?> editEstimateLine(BuildContext context, {EstimateLine? line
     TextEditingController(text:line?.notes ?? '')];
   String? error;
   try {
-    return await showDialog<EstimateLine>(context:context,builder:(ctx)=>StatefulBuilder(
+    return await showFormDialog<EstimateLine>(context:context,builder:(ctx)=>StatefulBuilder(
       builder:(ctx,refresh)=>AlertDialog(title:Text(line==null?'Add BOQ item':'Edit BOQ item'),
         content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
           for(var i=0;i<fields.length;i++) Padding(padding:const EdgeInsets.only(bottom:10),
@@ -81,7 +82,7 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
     }catch(e){_message('Could not open estimate.');}
     finally{if(mounted)setState(()=>_busy=false);}
   }
-  Estimate _withLines(List<EstimateLine> lines)=>Estimate(lines:lines,
+  Estimate _withLines(List<EstimateLine> lines,{Set<String>? importedIds})=>Estimate(lines:lines,importedCalculationIds:importedIds??_estimate.importedCalculationIds,
     wastePercent:_estimate.wastePercent,overheadPercent:_estimate.overheadPercent,
     profitPercent:_estimate.profitPercent,taxPercent:_estimate.taxPercent,
     transport:_estimate.transport,company:_estimate.company,preparedBy:_estimate.preparedBy);
@@ -114,7 +115,7 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
         TextEditingController(text:n.toString())];
     String? error;
     try{
-      final next=await showDialog<Estimate>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
+      final next=await showFormDialog<Estimate>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
         title:const Text('Estimate settings'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
           for(var i=0;i<c.length;i++)Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(
             controller:c[i],decoration:InputDecoration(labelText:['Company name','Prepared by','Material wastage (%)',
@@ -124,7 +125,7 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
           if(error!=null)Text(error!,style:TextStyle(color:Theme.of(ctx).colorScheme.error)),
         ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
           FilledButton(onPressed:(){try{
-            Navigator.pop(ctx,Estimate(lines:e.lines,company:c[0].text.trim(),preparedBy:c[1].text.trim(),
+            Navigator.pop(ctx,Estimate(lines:e.lines,importedCalculationIds:e.importedCalculationIds,company:c[0].text.trim(),preparedBy:c[1].text.trim(),
               wastePercent:double.parse(c[2].text),transport:double.parse(c[3].text),
               overheadPercent:double.parse(c[4].text),profitPercent:double.parse(c[5].text),taxPercent:double.parse(c[6].text)));
           }catch(ex){refresh(()=>error='Check the allowances and rates.');}},child:const Text('Save'))])));
@@ -133,15 +134,22 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
   }
   Future<void> _import() async{
     final p=_project;if(p==null||_busy)return;
-    final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Import draft items?'),
-      content:const Text('Appends items from saved calculations with zero rates. Review quantities and specifications. Importing twice can create duplicates.'),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Import'))]));
-    if(yes!=true||!mounted)return;
     try{
       final calcs=await _store.getCalculationsForProject(p.id);
+      if(!mounted||_project?.id!=p.id||_busy)return;
+      final compatible=calcs.where((c)=>!_estimate.importedCalculationIds.contains(c.id)&&const ['electrical','Automatic cable selection','Water supply network','Gravity drainage network','Generator capacity','cable','lighting','plumbing','ac'].contains(c.type)).toList();
+      if(compatible.isEmpty){_message('No new compatible calculations to import.');return;}
+      final selected=<String>{};
+      final yes=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
+       title:const Text('Select calculation records'),content:SizedBox(width:500,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        const Text('Only new records are shown. Choose non-overlapping scopes and current revisions. Previously imported records stay excluded even if a draft line was removed. Older BOQs without import history require manual duplicate review.'),
+        for(final c in compatible)CheckboxListTile(value:selected.contains(c.id),title:Text(c.label.isEmpty?c.type:c.label),subtitle:Text([c.type,c.building,c.floor,c.room,c.createdAt.toLocal().toString()].where((v)=>v.isNotEmpty).join(' · ')),onChanged:(v)=>refresh((){if(v==true){selected.add(c.id);}else{selected.remove(c.id);}})),
+       ]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:selected.isEmpty?null:()=>Navigator.pop(ctx,true),child:const Text('Import selected'))])));
+      if(yes!=true||!mounted||_project?.id!=p.id||_busy)return;
       final added=<EstimateLine>[];
-      for(final c in calcs){
+      final imported={..._estimate.importedCalculationIds};
+      for(final c in compatible.where((c)=>selected.contains(c.id)&&!imported.contains(c.id))){
+        final before=added.length;
         final o=jsonDecode(c.outputJson) as Map<String,dynamic>;
         double qty(String key)=> (o[key] as num?)?.toDouble()??1;
         switch(c.type){
@@ -160,6 +168,9 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
               added.add(EstimateLine('Water pipe ${o['materialSeries']} ${segment['outsideDiameterMm']} mm OD — ${segment['name']}','m',(segment['lengthM'] as num).toDouble(),0,0,'Verify fittings, pressure class and route.'));
             }}}
             break;
+          case 'Gravity drainage network':
+            if(o['segments'] is List){for(final segment in o['segments'] as List){if(segment is Map&&segment['boreMm'] is num&&segment['lengthM'] is num){added.add(EstimateLine('Gravity drainage pipe ${segment['boreMm']} mm bore — ${segment['name']}','m',(segment['lengthM'] as num).toDouble(),0,0,'Confirm actual nominal size, fittings and pipe series.'));}}}
+            break;
           case 'Generator capacity':
             if(o['trialKva'] is num)added.add(EstimateLine('Trial generator ${o['trialKva']} kVA','No.',1,0,0,'Confirm manufacturer rating, starting duty and site derating.'));
             break;
@@ -176,10 +187,11 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
             if(o['zones'] is List){for(final zone in o['zones'] as List){if(zone is Map&&zone['unitCount'] is num){added.add(EstimateLine('AC unit (${zone['recommendedSizeBtu']} BTU/h) — ${zone['room']??''}','No.',(zone['unitCount'] as num).toDouble(),0,0,'Preliminary capacity; verify selection.'));}}}else{added.add(EstimateLine('AC unit (${o['recommendedSizeBtu']??'verify'} BTU/h)','No.',qty('unitCount'),0,0,'Preliminary capacity; verify selection.'));}
             break;
         }
+        if(added.length>before)imported.add(c.id);
       }
-      if(!mounted||_project?.id!=p.id)return;
+      if(!mounted||_project?.id!=p.id||_busy)return;
       if(added.isEmpty){_message('No compatible calculations to import.');return;}
-      await _save(_withLines([..._estimate.lines,...added]));
+      await _save(_withLines([..._estimate.lines,...added],importedIds:imported));
     }catch(e){_message('Could not import saved calculations.');}
   }
   Future<void> _library() async{

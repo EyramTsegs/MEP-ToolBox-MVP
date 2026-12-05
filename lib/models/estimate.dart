@@ -26,11 +26,12 @@ class EstimateLine {
 }
 class Estimate {
   final List<EstimateLine> lines;
+  final Set<String> importedCalculationIds;
   final double wastePercent, overheadPercent, profitPercent, taxPercent, transport;
   final String company, preparedBy;
   Estimate({List<EstimateLine> lines = const [], this.wastePercent = 0, this.overheadPercent = 0,
     this.profitPercent = 0, this.taxPercent = 0, this.transport = 0,
-    this.company = '', this.preparedBy = ''}) : lines = List.unmodifiable(lines) {
+    this.company = '', this.preparedBy = '', Iterable<String> importedCalculationIds = const []}) : lines = List.unmodifiable(lines), importedCalculationIds=Set.unmodifiable(importedCalculationIds) {
     for (final n in [wastePercent,overheadPercent,profitPercent,taxPercent,transport]) { _nonNegative(n); }
     for (final n in [wastePercent,overheadPercent,profitPercent,taxPercent]) {
       if (n > 1000) throw ArgumentError('Percentage cannot exceed 1000.');
@@ -46,12 +47,13 @@ class Estimate {
   double get beforeTax => money(direct+overhead+profit);
   double get tax => money(beforeTax*taxPercent/100);
   double get grandTotal => money(beforeTax+tax);
-  Map<String,dynamic> toJson()=>{'lines':lines.map((l)=>l.toJson()).toList(),
+  Estimate remapImportedCalculations(Map<String,String> ids)=>Estimate(lines:lines,wastePercent:wastePercent,overheadPercent:overheadPercent,profitPercent:profitPercent,taxPercent:taxPercent,transport:transport,company:company,preparedBy:preparedBy,importedCalculationIds:importedCalculationIds.map((id)=>ids[id]??id));
+  Map<String,dynamic> toJson()=>{'importedCalculationIds':importedCalculationIds.toList(),'lines':lines.map((l)=>l.toJson()).toList(),
     'wastePercent':wastePercent,'overheadPercent':overheadPercent,'profitPercent':profitPercent,
     'taxPercent':taxPercent,'transport':transport,'company':company,'preparedBy':preparedBy};
   factory Estimate.fromJson(Map<String,dynamic> m)=>Estimate(
     lines:(m['lines'] as List).map((v)=>EstimateLine.fromJson(Map<String,dynamic>.from(v as Map))).toList(),
     wastePercent:_number(m['wastePercent']),overheadPercent:_number(m['overheadPercent']),
     profitPercent:_number(m['profitPercent']),taxPercent:_number(m['taxPercent']),
-    transport:_number(m['transport']),company:m['company'] as String? ?? '',preparedBy:m['preparedBy'] as String? ?? '');
+    transport:_number(m['transport']),company:m['company'] as String? ?? '',preparedBy:m['preparedBy'] as String? ?? '',importedCalculationIds:(m['importedCalculationIds'] as List? ?? const []).cast<String>());
 }

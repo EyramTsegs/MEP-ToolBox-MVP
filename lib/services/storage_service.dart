@@ -85,11 +85,14 @@ class StorageService {
     await db.transaction((txn) async {
       final id=const Uuid().v4();
       await txn.insert('projects',{...source.toMap(),'id':id,'name':'${source.name} (copy)','created_at':DateTime.now().toIso8601String()});
+      final calcIds=<String,String>{};
       for(final row in await txn.query('calculations',where:'project_id = ?',whereArgs:[source.id])){
-        await txn.insert('calculations',{...row,'id':const Uuid().v4(),'project_id':id});
+        final newId=const Uuid().v4();calcIds[row['id'] as String]=newId;
+        await txn.insert('calculations',{...row,'id':newId,'project_id':id});
       }
       for(final row in await txn.query('estimates',where:'project_id = ?',whereArgs:[source.id])){
-        await txn.insert('estimates',{...row,'project_id':id});
+        final e=Estimate.fromJson(jsonDecode(row['payload'] as String) as Map<String,dynamic>);
+        await txn.insert('estimates',{...row,'project_id':id,'payload':jsonEncode(e.remapImportedCalculations(calcIds).toJson())});
       }
     });
   }
@@ -111,11 +114,13 @@ class StorageService {
         final id=const Uuid().v4();ids[p.id]=id;
         await txn.insert('projects',{...p.toMap(),'id':id,'name':'${p.name} (restored)'});
       }
+      final calcIds=<String,String>{};
       for(final c in data.calculations){
-        await txn.insert('calculations',{...c.toMap(),'id':const Uuid().v4(),'project_id':ids[c.projectId]!});
+        final newId=const Uuid().v4();calcIds[c.id]=newId;
+        await txn.insert('calculations',{...c.toMap(),'id':newId,'project_id':ids[c.projectId]!});
       }
       for(final e in data.estimates.entries){
-        await txn.insert('estimates',{'project_id':ids[e.key]!,'payload':jsonEncode(e.value.toJson())});
+        await txn.insert('estimates',{'project_id':ids[e.key]!,'payload':jsonEncode(e.value.remapImportedCalculations(calcIds).toJson())});
       }
       for(final p in data.prices){
         await txn.insert('price_library',{'id':const Uuid().v4(),'payload':jsonEncode(p.toJson())});
