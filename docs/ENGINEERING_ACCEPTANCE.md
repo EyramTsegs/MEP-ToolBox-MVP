@@ -7,8 +7,8 @@ Status: **OPEN — do not dispatch an APK build**. Passing Flutter analysis and 
 | Requirement | Current implementation | Remaining acceptance |
 |---|---|---|
 | Tool-specific controls and editable reference values | Dedicated workflows and field-specific presets; generic room metadata removed | Review every screen against design and device acceptance cases |
-| Electrical sizing | Known totals, load schedules, project imports, embedded cable selection | Check expanded IEC-derived tables and correction factors against current Ghana requirements, including earth fault and disconnection constraints |
-| Generator | Known kW/kVA, appliance schedules, backup selection, project imports, steady and starting screens | Manufacturer transient response, duty and derating verification |
+| Electrical sizing | Known totals plus unified room/appliance schedule, circuit assignment, per-phase currents, connected-load final circuit sizing, main/sub-DB and feeder selection | Check expanded IEC-derived tables and correction factors against current Ghana requirements, including earth fault and disconnection constraints |
+| Generator | Known kW/kVA plus detailed project schedule backup-only and worst-phase generator rating/starting screen, legacy project imports | Manufacturer transient response, duty and derating verification |
 | Lighting and AC | Multi-zone schedules, preliminary equipment counts and capacity, detailed cooling mode | Verify reference illuminance and heat-gain assumptions; validate performance at design conditions |
 | Water supply | Fixture/known flow route sizing; branched fixed-demand network, bore and pressure checks | Verify fixture diversity, pipe dimensions/pressure classes and local rules; looped networks not supported |
 | Drainage | Partial-flow Manning sizing and connected gravity tree with downstream flow, actual design depth/velocity, invert schedule | Verify permitted slopes, fixture-unit diversity, venting, actual pipe series and applicable code; storm/surcharged systems are outside current scope |
@@ -16,6 +16,12 @@ Status: **OPEN — do not dispatch an APK build**. Passing Flutter analysis and 
 | Fire protection | Demand/storage, serial and branched/looped pressure-dependent hydraulic calculations; sourced fire pump duty/curve comparison | Applicable approved hazard criteria, operating design area, duration, sprinkler and pump listings, actual supply/driver conditions and GNFS approval remain external |
 | Manufacturer selection | Persistent offline equipment reference library plus 59 bundled product/configuration references with source/revision/conditions, generator/UPS/breaker matching, AC/luminaire data transfer and model BOQ labels; water/fire pump curve reuse, backup support | Expand the initial dataset, verify local supplier availability, complete model-level pump/fan curves and product-specific selection; no claim of product availability |
 | Projects and BOQ | Saved records, compatible engineering duty transfers, selected take-offs including gravity network, persistent BOQ import IDs remapped on copy/restore | Physical Android save/edit/reopen and upgrade QA; legacy BOQs have no historical import IDs and require one-time manual review |
+
+## Detailed electrical design scope
+
+One main DB and a single tier of sub-DBs, all on the chosen 230 V or 400/230 V supply. Room items record actual input watts, quantity, power factor, demand percentage, circuit, backup inclusion and simultaneous additional starting kVA. Final circuits use full connected kVA; board feeders use entered simultaneous demand per phase. Phase allocation is manual or greedy automatic. DB ways are outgoing pole positions, not DIN modules. Cable selection screens use entered route conditions and a conservative impedance allowance, not a detailed unbalanced voltage-drop or neutral/harmonic calculation. Fault/disconnection, short-circuit withstand, RCD/SPD/AFDD needs, discrimination, earthing, neutral sizing, manufacturer DB assembly configuration and local code remain engineering review items. No multi-level sub-DB hierarchy or single-phase sub-DBs on a three-phase supply yet. Saved schedules reopen as editable copies; avoid overlapping revisions in BOQ.
+
+References: https://www.electrical-installation.org/enwiki/Installed_apparent_power_(kVA), https://www.electrical-installation.org/enwiki/Diversity_factor, https://www.electrical-installation.org/enwiki/Conductor_sizing:_methodology_and_definition, https://www.electrical-installation.org/enwiki/Calculation_of_voltage_drop_in_steady_load_conditions.
 
 ## Additional numerical sources
 

@@ -12,7 +12,7 @@ class DesignRoute{
  Map<String,dynamic> size(double amps,int voltage,{required bool feeder}){
   // For three-phase four-wire feeders, use the worst phase and a conservative
   // round-trip impedance allowance, not the balanced-load drop prediction.
-  final factor=feeder&&voltage==400?3.0:1.5;
+  final factor=feeder&&voltage==400?6.0:1.5;
   final r=selectCable(current:amps,length:length,voltage:voltage,pf:math.sqrt(0.5),method:method,temperature:temperature,circuits:groups,dropLimit:drop/factor,minArea:minArea,material:material,insulation:insulation,terminals90:terminals90,otherFactor:otherFactor,soilResistivity:soil,burialDepth:depth);
   return {...r,'lengthM':length,'routeDropScreenPercent':(r['dropPercent'] as num)*factor,'routeDropAllowancePercent':drop,'route':toJson(),'voltage':voltage};
  }

@@ -138,7 +138,7 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
     try{
       final calcs=await _store.getCalculationsForProject(p.id);
       if(!mounted||_project?.id!=p.id||_busy)return;
-      final compatible=calcs.where((c)=>!_estimate.importedCalculationIds.contains(c.id)&&const ['electrical','Automatic cable selection','Water supply network','Gravity drainage network','Generator capacity','cable','lighting','plumbing','ac'].contains(c.type)).toList();
+      final compatible=calcs.where((c)=>!_estimate.importedCalculationIds.contains(c.id)&&const ['Room electrical design','electrical','Automatic cable selection','Water supply network','Gravity drainage network','Generator capacity','cable','lighting','plumbing','ac'].contains(c.type)).toList();
       if(compatible.isEmpty){_message('No new compatible calculations to import.');return;}
       final selected=<String>{};
       final yes=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
@@ -154,6 +154,17 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
         final o=jsonDecode(c.outputJson) as Map<String,dynamic>;
         double qty(String key)=> (o[key] as num?)?.toDouble()??1;
         switch(c.type){
+          case 'Room electrical design':
+            if(o['routesSized']!=true||o['pathDropPass']!=true)break;
+            void addRoute(String label,dynamic cable){
+              if(cable is! Map||cable['areaMm2'] is! num||cable['lengthM'] is! num||cable['breakerA'] is! num)return;
+              added.add(EstimateLine('$label — ${cable['areaMm2']} mm² ${cable['material']} / ${cable['insulation']} cable','m',(cable['lengthM'] as num).toDouble(),0,0,'Route length only; verify actual cores, PE, neutral, fittings and protection.'));
+              added.add(EstimateLine('$label — trial ${cable['breakerA']} A protective device','No.',1,0,0,'Check fault rating, poles, trip curve and coordination.'));
+            }
+            final main=o['mainBoard'];if(main is Map){addRoute('Incoming main',main['cable']);added.add(EstimateLine('Main DB — minimum ${main['minimumWaysPerPhase']} ways per phase, ${main['trialIncomerA']} A trial incomer','No.',1,0,0,'Confirm assembly, busbar and enclosure ratings.'));}
+            if(o['boards'] is List){for(final b in o['boards'] as List){if(b is Map){addRoute('Feeder ${b['name']}',b['feeder']);added.add(EstimateLine('${b['name']} — ${b['trialWaysPerPhase']??b['minimumWaysPerPhase']} ways per phase, ${b['trialIncomerA']} A trial incomer','No.',1,0,0,'Confirm assembly and spare way/module requirements.'));}}}
+            if(o['circuits'] is List){for(final c in o['circuits'] as List){if(c is Map)addRoute('${c['board']} / ${c['name']} / ${c['phase']}',c['cable']);}}
+            break;
           case 'electrical':
           case 'Automatic cable selection':
             if(o['areaMm2'] is num&&o['breakerA'] is num){
