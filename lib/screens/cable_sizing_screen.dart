@@ -75,7 +75,7 @@ class _CableSizingScreenState extends State<CableSizingScreen> {
       appBar: AppBar(title: const Text('Cable Sizing Tool')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        child: Column(
+        child: Column(spacing:12,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             CanonicalEngineeringInput(controller:_ampsCtrl,label:'Load',unit:'A',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Load']=v),
