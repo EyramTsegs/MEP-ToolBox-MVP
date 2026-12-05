@@ -35,12 +35,12 @@ class _FireNetworkScreenState extends State<FireNetworkScreen>{
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Fire hydraulic network')),body:ListView(padding:const EdgeInsets.all(16),children:[
   const Text('Steady-state branched or looped sprinkler network. Node 0 is the supply. Use actual internal bores, equivalent lengths including fittings and applicable Hazen-Williams C. Enter approved operating heads and their listed K factors. Does not establish hazard, design area, pipe rating, water supply curve or approval.'),
   field(settings,'basis','Approved design basis / edition',numeric:false),field(settings,'elevation','Supply elevation (m)'),field(settings,'pressure','Maximum trial inlet pressure (bar)'),field(settings,'velocity','Maximum pipe velocity (m/s)'),field(settings,'additional','Additional simultaneous flow at supply (L/min)'),field(settings,'duration','Approved duration (min)'),field(settings,'usable','Usable storage (%)'),
-  for(var i=0;i<nodes.length;i++)Card(key:ObjectKey(nodes[i]),child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+  for(var i=0;i<nodes.length;i++)Card(key:ObjectKey(nodes[i]),child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[
    Text('Node ${i+1}'),field(nodes[i],'name','Node name',numeric:false),field(nodes[i],'elevation','Elevation (m)'),field(nodes[i],'k','Sprinkler K (L/min / √bar; 0 for junction)'),field(nodes[i],'flow','Required flow (L/min; 0 for junction)'),field(nodes[i],'pressure','Minimum pressure (bar)'),
    if(i==nodes.length-1&&pipes.isEmpty)TextButton(onPressed:()=>setState((){nodes.removeLast();clear();}),child:const Text('Remove last node')),
   ]))),
   OutlinedButton(onPressed:nodes.length>=40?null:()=>setState((){nodes.add({'name':'Node ${nodes.length+1}','elevation':'0','k':'','flow':'','pressure':''});clear();}),child:const Text('Add node')),
-  for(var i=0;i<pipes.length;i++)Card(key:ObjectKey(pipes[i]),child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+  for(var i=0;i<pipes.length;i++)Card(key:ObjectKey(pipes[i]),child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[
    Text('Pipe ${i+1}'),field(pipes[i],'from','From node'),field(pipes[i],'to','To node'),field(pipes[i],'length','Equivalent pipe length (m)'),field(pipes[i],'bore','Actual internal bore (mm)'),field(pipes[i],'c','Hazen-Williams C'),
    TextButton(onPressed:()=>setState((){pipes.removeAt(i);clear();}),child:const Text('Remove pipe')),
   ]))),
