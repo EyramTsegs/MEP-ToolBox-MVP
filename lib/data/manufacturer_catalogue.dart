@@ -649,5 +649,101 @@ const _catalogue=r'''[
       "wallMm": "5.4",
       "boreMm": "21.2"
     }
+  },
+  {
+    "id": "builtin:fgwilson-p336",
+    "kind": "Generator",
+    "manufacturer": "FG Wilson",
+    "model": "P33-6",
+    "source": "https://www.fgwilson.com/en_GB/products/new/fg-wilson/diesel-generators/small-range-220-kva/1000005320.html",
+    "revision": "Online product specifications, accessed 2026-12-05",
+    "conditions": "50 Hz diesel; published prime/standby ratings; confirm exact voltage, alternator, site and transient data.",
+    "data": {
+      "frequencyHz": "50",
+      "primeKw": "24",
+      "primeKva": "30",
+      "standbyKw": "26.4",
+      "standbyKva": "33"
+    }
+  },
+  {
+    "id": "builtin:fgwilson-p504",
+    "kind": "Generator",
+    "manufacturer": "FG Wilson",
+    "model": "P50-4",
+    "source": "https://www.fgwilson.com/en_GB/products/new/fg-wilson/diesel-generators/small-range-220-kva/1000005240.html",
+    "revision": "Online product specifications, accessed 2026-12-05",
+    "conditions": "50 Hz diesel; published prime/standby ratings; confirm exact voltage, alternator, site and transient data.",
+    "data": {
+      "frequencyHz": "50",
+      "primeKw": "36",
+      "primeKva": "45",
+      "standbyKw": "40",
+      "standbyKva": "50"
+    }
+  },
+  {
+    "id": "builtin:fgwilson-p883",
+    "kind": "Generator",
+    "manufacturer": "FG Wilson",
+    "model": "P88-3",
+    "source": "https://www.fgwilson.com/en_GB/products/new/fg-wilson/diesel-generators/small-range-220-kva/1000004203.html",
+    "revision": "Online product specifications, accessed 2026-12-05",
+    "conditions": "50 Hz diesel; published prime/standby ratings; confirm exact voltage, alternator, site and transient data.",
+    "data": {
+      "frequencyHz": "50",
+      "primeKw": "64",
+      "primeKva": "80",
+      "standbyKw": "70.4",
+      "standbyKva": "88"
+    }
+  },
+  {
+    "id": "builtin:fgwilson-p1106",
+    "kind": "Generator",
+    "manufacturer": "FG Wilson",
+    "model": "P110-6",
+    "source": "https://www.fgwilson.com/en_GB/products/new/fg-wilson/diesel-generators/small-range-220-kva/1000005331.index.html",
+    "revision": "Online product specifications, accessed 2026-12-05",
+    "conditions": "50 Hz diesel; published prime/standby ratings; confirm exact voltage, alternator, site and transient data.",
+    "data": {
+      "frequencyHz": "50",
+      "primeKw": "80",
+      "primeKva": "100",
+      "standbyKw": "88",
+      "standbyKva": "110"
+    }
+  },
+  {
+    "id": "builtin:fgwilson-p5003",
+    "kind": "Generator",
+    "manufacturer": "FG Wilson",
+    "model": "P500-3",
+    "source": "https://www.fgwilson.com/en_GB/products/new/fg-wilson/diesel-generators/medium-range-225-938-kva/1000012492.html",
+    "revision": "Online product specifications, accessed 2026-12-05",
+    "conditions": "50 Hz diesel; published prime/standby ratings; confirm exact voltage, alternator, site and transient data.",
+    "data": {
+      "frequencyHz": "50",
+      "primeKw": "364",
+      "primeKva": "455",
+      "standbyKw": "400",
+      "standbyKva": "500"
+    }
+  },
+  {
+    "id": "builtin:fgwilson-p11001",
+    "kind": "Generator",
+    "manufacturer": "FG Wilson",
+    "model": "P1100-1",
+    "source": "https://www.fgwilson.com/en_GB/products/new/fg-wilson/diesel-generators/large-range-800-kva/127281.html",
+    "revision": "Online product specifications, accessed 2026-12-05",
+    "conditions": "50 Hz diesel; published prime/standby ratings; confirm exact voltage, alternator, site and transient data.",
+    "data": {
+      "frequencyHz": "50",
+      "primeKw": "800",
+      "primeKva": "1000",
+      "standbyKw": "880",
+      "standbyKva": "1100"
+    }
   }
 ]''';

@@ -24,7 +24,7 @@ class _CatalogueCandidatesState extends State<CatalogueCandidates>{
    if(unavailable)const Text('Local references unavailable; bundled records remain available.'),
    if(records.isEmpty)const Text('No matching model in the available reference data. Retain the calculated duty and add a sourced model.'),
    if(widget.selected!=null)TextButton(onPressed:()=>widget.onSelected(null),child:const Text('Clear selected model')),
-   for(final r in records)RadioListTile<String>(value:r.id,groupValue:widget.selected?.id,title:Text(r.title),subtitle:Text('${r.data.entries.map((e)=>'${e.key}: ${e.value}').join(' · ')}\n${r.conditions}'),onChanged:(_)=>widget.onSelected(r)),
+   for(final r in records)CheckboxListTile(value:widget.selected?.id==r.id,title:Text(r.title),subtitle:Text('${r.data.entries.map((e)=>'${e.key}: ${e.value}').join(' · ')}\n${r.conditions}'),onChanged:(v)=>widget.onSelected(v==true?r:null)),
    if(widget.selected!=null)...[Text(widget.selected!.revision),SelectableText(widget.selected!.source)],
   ])));
  }

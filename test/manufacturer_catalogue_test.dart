@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mep_toolbox/data/manufacturer_catalogue.dart';
 void main(){
  test('bundled product records have stable unique IDs and sources',(){
-  expect(manufacturerCatalogue.length,43);
+  expect(manufacturerCatalogue.length,49);
   expect(manufacturerCatalogue.map((r)=>r.id).toSet().length,manufacturerCatalogue.length);
   expect(manufacturerCatalogue.every((r)=>r.source.startsWith('https://')&&r.id.startsWith('builtin:')),true);
  });

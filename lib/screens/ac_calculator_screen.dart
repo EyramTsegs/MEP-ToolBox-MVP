@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../utils/calculators.dart';
+import '../models/equipment_record.dart';
+import '../utils/catalogue_matches.dart';
+import 'equipment_library_screen.dart';
 import '../utils/zone_design.dart';
 import '../utils/space_catalog.dart';
 import '../widgets/result_card.dart';
@@ -15,6 +18,8 @@ class _CoolingZone{
  final int id;
  String mode='Heat balance',equipment='low';
  bool sun=false;
+ EquipmentRecord? model;
+ int modelRevision=0;
  final fields={for(final e in {'name':'','load':'','area':'','height':'2.7','people':'0','wallA':'0','wallU':'','roofA':'0','roofU':'','glassA':'0','glassU':'','deltaT':'','irradiance':'0','shgc':'0','personS':'75','personL':'55','lights':'0','equip':'0','fresh':'0','humidity':'0','reserve':'0','site':'1','unit':'0','input':'','cop':''}.entries)e.key:TextEditingController(text:e.value)};
  _CoolingZone(this.id);
  double n(String k)=>double.tryParse(fields[k]!.text.trim())??double.nan;
@@ -36,7 +41,7 @@ class _CoolingZone{
   }
   final unit=n('unit');
   if(!unit.isFinite||unit<0||unit!=unit.roundToDouble())throw ArgumentError('Supplier unit capacity must be a non-negative whole BTU/h; use 0 for automatic.');
-  return {'room':name,'method':mode,...detail,...coolingSelection(loadKw:kw,reservePercent:n('reserve'),siteFactor:n('site'),customBtu:unit==0?null:unit.toInt(),ratedInputKw:optional('input'),cop:optional('cop'))};
+  return {'room':name,'method':mode,if(model!=null&&unit==(equipmentNumber(model!,'coolingKw')!*3412.141633).floor())'manufacturerCandidate':model!.toJson(),...detail,...coolingSelection(loadKw:kw,reservePercent:n('reserve'),siteFactor:n('site'),customBtu:unit==0?null:unit.toInt(),ratedInputKw:optional('input'),cop:optional('cop'))};
  }
  void dispose(){for(final c in fields.values){c.dispose();}}
 }
@@ -48,7 +53,8 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen>{
  @override
  void dispose(){for(final z in [...zones,...retired]){z.dispose();}super.dispose();}
  void clear(){results=null;error=null;}
- Widget field(_CoolingZone z,String key,String label,String unit)=>CanonicalEngineeringInput(key:ValueKey('${z.id}:$key'),controller:z.fields[key]!,label:label,unit:unit,onChanged:()=>setState(clear));
+ Future<void> chooseModel(_CoolingZone z)async{try{final m=await chooseEquipment(context,'Air conditioner');if(m==null||!mounted||!zones.contains(z))return;final kw=equipmentNumber(m,'coolingKw');if(kw==null)throw ArgumentError('Record lacks valid nominal cooling kW.');setState((){z.model=m;z.modelRevision++;z.fields['unit']!.text=(kw*3412.141633).floor().toString();z.fields['input']!.clear();z.fields['cop']!.clear();clear();});}catch(e){if(mounted)setState(()=>error='Unable to load valid manufacturer cooling capacity.');}}
+ Widget field(_CoolingZone z,String key,String label,String unit)=>CanonicalEngineeringInput(key:ValueKey('${z.id}:$key:${z.modelRevision}'),controller:z.fields[key]!,label:label,unit:unit,onChanged:()=>setState(clear));
  void calculate(){
   setState(clear);
   try{
@@ -90,6 +96,8 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen>{
      field(z,'fresh','Outdoor air plus infiltration','L/s'),if(z.n('fresh')>0)field(z,'humidity','Outdoor minus indoor humidity ratio','g/kg'),
     ],
     field(z,'reserve','Design allowance','%'),field(z,'site','Available cooling capacity factor','0–1'),
+    OutlinedButton(onPressed:()=>chooseModel(z),child:const Text('Choose manufacturer AC model')),
+    if(z.model!=null)Text('${z.model!.title} — ${z.model!.conditions}'),
     field(z,'unit','Supplier unit capacity (0 = automatic)','BTU/h'),
     field(z,'input','Rated electrical input per selected unit (optional)','kW'),
     field(z,'cop','Rated cooling COP if input unknown (optional)',''),
@@ -102,6 +110,7 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen>{
     for(final z in r)ResultCard(title:z['room'].toString().isEmpty?'Cooling result':z['room'].toString(),rows:[
      ResultRow('Design cooling load','${fmt(z['coolingLoadKw'])} kW / ${fmt(z['coolingLoadBtu'])} BTU/h'),
      if(z.containsKey('sensibleW'))...[ResultRow('Sensible heat','${fmt(z['sensibleW'])} W'),ResultRow('Latent heat','${fmt(z['latentW'])} W')],
+     if(z['manufacturerCandidate'] is Map)ResultRow('Manufacturer candidate','${(z['manufacturerCandidate'] as Map)['manufacturer']} ${(z['manufacturerCandidate'] as Map)['model']}'),
      ResultRow('Selected unit','${z['recommendedSizeBtu']} BTU/h'),ResultRow('Nominal HP class',nominalCoolingHp(z['recommendedSizeBtu'] as int)??'Supplier class'),
      ResultRow('Quantity','${z['unitCount']}'),ResultRow('Total nominal capacity','${z['totalCapacityBtu']} BTU/h'),
      ResultRow('Electrical input',z['electricalInputKw']==null?'Not established':'${fmt(z['electricalInputKw'])} kW'),

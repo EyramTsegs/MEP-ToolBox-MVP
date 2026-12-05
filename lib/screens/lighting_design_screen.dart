@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../utils/zone_design.dart';
+import '../models/equipment_record.dart';
+import '../utils/catalogue_matches.dart';
+import 'equipment_library_screen.dart';
 import '../utils/space_catalog.dart';
 import '../widgets/space_picker.dart';
 import '../widgets/result_card.dart';
@@ -15,6 +18,8 @@ class _LightingZone{
  final int id;
  String room='',category='Residential';
  bool dimensions=false;
+ EquipmentRecord? model;
+ int modelRevision=0;
  final fields={for(final e in {'name':'','area':'','length':'','width':'','lux':'','lumens':'3000','watts':'18','uf':'0.7','mf':'0.8'}.entries)e.key:TextEditingController(text:e.value)};
  _LightingZone(this.id);
  double n(String k)=>double.tryParse(fields[k]!.text.trim())??double.nan;
@@ -22,7 +27,7 @@ class _LightingZone{
  Map<String,dynamic> calculate(){
   final length=dimensions?n('length'):null,width=dimensions?n('width'):null;
   final area=dimensions?length!*width!:n('area');
-  return {'room':name,'buildingCategory':category,'roomType':room,'targetLux':n('lux'),'lumensPerFitting':n('lumens'),'wattsPerFitting':n('watts'),'utilisationFactor':n('uf'),'maintenanceFactor':n('mf'),...lightingZone(area:area,lux:n('lux'),lumens:n('lumens'),watts:n('watts'),uf:n('uf'),mf:n('mf'),length:length,width:width)};
+  return {'room':name,if(model!=null&&n('lumens')==equipmentNumber(model!,'lumens')&&n('watts')==equipmentNumber(model!,'watts'))'manufacturerCandidate':model!.toJson(),'buildingCategory':category,'roomType':room,'targetLux':n('lux'),'lumensPerFitting':n('lumens'),'wattsPerFitting':n('watts'),'utilisationFactor':n('uf'),'maintenanceFactor':n('mf'),...lightingZone(area:area,lux:n('lux'),lumens:n('lumens'),watts:n('watts'),uf:n('uf'),mf:n('mf'),length:length,width:width)};
  }
  void dispose(){for(final c in fields.values){c.dispose();}}
 }
@@ -34,7 +39,8 @@ class _LightingDesignScreenState extends State<LightingDesignScreen>{
  @override
  void dispose(){for(final z in [...zones,...retired]){z.dispose();}super.dispose();}
  void clear(){results=null;error=null;}
- Widget field(_LightingZone z,String key,String label,String unit)=>CanonicalEngineeringInput(key:ValueKey('${z.id}:$key'),controller:z.fields[key]!,label:label,unit:unit,onChanged:()=>setState(clear));
+ Future<void> chooseModel(_LightingZone z)async{try{final m=await chooseEquipment(context,'Luminaire');if(m==null||!mounted||!zones.contains(z))return;final lumens=equipmentNumber(m,'lumens'),watts=equipmentNumber(m,'watts');if(lumens==null||watts==null)throw ArgumentError('Record lacks valid flux or power.');setState((){z.model=m;z.modelRevision++;z.fields['lumens']!.text=lumens.toString();z.fields['watts']!.text=watts.toString();clear();});}catch(e){if(mounted)setState(()=>error='Unable to load valid manufacturer luminaire data.');}}
+ Widget field(_LightingZone z,String key,String label,String unit)=>CanonicalEngineeringInput(key:ValueKey('${z.id}:$key:${z.modelRevision}'),controller:z.fields[key]!,label:label,unit:unit,onChanged:()=>setState(clear));
  void calculate(){
   setState(clear);
   try{
@@ -62,6 +68,8 @@ class _LightingDesignScreenState extends State<LightingDesignScreen>{
     SwitchListTile(value:z.dimensions,title:const Text('Enter length and width for approximate grid'),onChanged:(v)=>setState((){z.dimensions=v;clear();})),
     if(z.dimensions)...[field(z,'length','Room length','m'),field(z,'width','Room width','m')]else field(z,'area','Floor area','m²'),
     TextField(controller:z.fields['lux'],keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Target maintained illuminance (lux)'),onChanged:(_)=>setState(clear)),
+    OutlinedButton(onPressed:()=>chooseModel(z),child:const Text('Choose manufacturer luminaire')),
+    if(z.model!=null)Text('${z.model!.title} — ${z.model!.conditions}'),
     field(z,'lumens','Lumens per fitting','lm'),field(z,'watts','Watts per fitting','W'),
     field(z,'uf','Utilisation factor','0–1'),field(z,'mf','Maintenance factor','0–1'),
     const Text('Use actual luminaire photometry and maintenance assumptions; defaults are planning estimates.'),
@@ -72,6 +80,7 @@ class _LightingDesignScreenState extends State<LightingDesignScreen>{
    if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
    if(r!=null)...[
     for(final z in r)ResultCard(title:z['room'].toString().isEmpty?'Lighting result':z['room'].toString(),rows:[
+     if(z['manufacturerCandidate'] is Map)ResultRow('Manufacturer candidate','${(z['manufacturerCandidate'] as Map)['manufacturer']} ${(z['manufacturerCandidate'] as Map)['model']}'),
      ResultRow('Fittings','${z['fittingsRequired']}'),ResultRow('Connected wattage','${fmt(z['estimatedWattage'])} W'),ResultRow('Estimated maintained illuminance','${fmt(z['achievedLux'])} lux'),
      if(z.containsKey('rows'))...[
       ResultRow('Approximate grid','${z['rows']} × ${z['columns']}'),

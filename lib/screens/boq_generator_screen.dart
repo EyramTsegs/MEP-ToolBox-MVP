@@ -16,6 +16,7 @@ import '../services/xlsx_export.dart';
 import '../services/report_theme.dart';
 import '../widgets/form_dialog.dart';
 
+String _candidateLabel(dynamic candidate,String fallback){if(candidate is Map&&candidate['manufacturer'] is String&&candidate['model'] is String)return '${candidate['manufacturer']} ${candidate['model']}';return fallback;}
 final _format = NumberFormat('#,##0.00','en_US');
 String _gh(double n) => 'GH₵${_format.format(n)}';
 
@@ -156,7 +157,7 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
           case 'electrical':
           case 'Automatic cable selection':
             if(o['areaMm2'] is num&&o['breakerA'] is num){
-              added.add(EstimateLine('Trial circuit breaker ${o['breakerA']} A','No.',1,0,0,'Confirm fault protection and device specification.'));
+              added.add(EstimateLine('${_candidateLabel(o['breakerCandidate'],'Trial circuit breaker')} ${o['breakerA']} A','No.',1,0,0,'Confirm fault protection and device specification.'));
               final input=jsonDecode(c.inputJson) as Map<String,dynamic>;
               final design=input['cableDesign'];
               final length=design is Map?double.tryParse('${design['length']}'):null;
@@ -172,19 +173,19 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
             if(o['segments'] is List){for(final segment in o['segments'] as List){if(segment is Map&&segment['boreMm'] is num&&segment['lengthM'] is num){added.add(EstimateLine('Gravity drainage pipe ${segment['boreMm']} mm bore — ${segment['name']}','m',(segment['lengthM'] as num).toDouble(),0,0,'Confirm actual nominal size, fittings and pipe series.'));}}}
             break;
           case 'Generator capacity':
-            if(o['trialKva'] is num)added.add(EstimateLine('Trial generator ${o['trialKva']} kVA','No.',1,0,0,'Confirm manufacturer rating, starting duty and site derating.'));
+            if(o['manufacturerCandidate'] is Map){final candidate=o['manufacturerCandidate'] as Map;final d=candidate['data'];final rating=d is Map?d['${o['manufacturerDuty']}Kva']:null;added.add(EstimateLine('${_candidateLabel(candidate,'Trial generator')} — ${rating??'verify'} kVA ${o['manufacturerDuty']??''}','No.',1,0,0,'Manufacturer nameplate candidate; confirm voltage, duty and site rating. ${candidate['source']??''}'));}else if(o['trialKva'] is num)added.add(EstimateLine('Trial generator ${o['trialKva']} kVA','No.',1,0,0,'Confirm manufacturer rating, starting duty and site derating.'));
             break;
           case 'cable':
             added.add(EstimateLine('Power cable - size and length to verify','m',0,0,0,'Trial conductor only.'));
             break;
           case 'lighting':
-            if(o['zones'] is List){for(final zone in o['zones'] as List){if(zone is Map&&zone['fittingsRequired'] is num){added.add(EstimateLine('LED fitting (${zone['wattsPerFitting']} W) — ${zone['room']??''}','No.',(zone['fittingsRequired'] as num).toDouble(),0,0,'Verify lighting layout.'));}}}else{added.add(EstimateLine('LED fitting (${o['wattsPerFitting']??18} W)','No.',qty('fittingsRequired'),0,0,'Verify lighting layout.'));}
+            if(o['zones'] is List){for(final zone in o['zones'] as List){if(zone is Map&&zone['fittingsRequired'] is num){added.add(EstimateLine('${_candidateLabel(zone['manufacturerCandidate'],'LED fitting')} (${zone['wattsPerFitting']} W) — ${zone['room']??''}','No.',(zone['fittingsRequired'] as num).toDouble(),0,0,'Verify lighting layout.'));}}}else{added.add(EstimateLine('LED fitting (${o['wattsPerFitting']??18} W)','No.',qty('fittingsRequired'),0,0,'Verify lighting layout.'));}
             break;
           case 'plumbing':
             if(o['outsideDiameterMm'] is num&&o['lengthM'] is num){added.add(EstimateLine('Water pipe ${o['materialSeries']} ${o['outsideDiameterMm']} mm OD','m',(o['lengthM'] as num).toDouble(),0,0,'Verify pressure class and fittings.'));}else{added.add(EstimateLine('Water pipe - size and length to verify','m',0,0,0,'Verify actual nominal pipe size.'));}
             break;
           case 'ac':
-            if(o['zones'] is List){for(final zone in o['zones'] as List){if(zone is Map&&zone['unitCount'] is num){added.add(EstimateLine('AC unit (${zone['recommendedSizeBtu']} BTU/h) — ${zone['room']??''}','No.',(zone['unitCount'] as num).toDouble(),0,0,'Preliminary capacity; verify selection.'));}}}else{added.add(EstimateLine('AC unit (${o['recommendedSizeBtu']??'verify'} BTU/h)','No.',qty('unitCount'),0,0,'Preliminary capacity; verify selection.'));}
+            if(o['zones'] is List){for(final zone in o['zones'] as List){if(zone is Map&&zone['unitCount'] is num){added.add(EstimateLine('${_candidateLabel(zone['manufacturerCandidate'],'AC unit')} (${zone['recommendedSizeBtu']} BTU/h) — ${zone['room']??''}','No.',(zone['unitCount'] as num).toDouble(),0,0,'Preliminary capacity; verify selection.'));}}}else{added.add(EstimateLine('AC unit (${o['recommendedSizeBtu']??'verify'} BTU/h)','No.',qty('unitCount'),0,0,'Preliminary capacity; verify selection.'));}
             break;
         }
         if(added.length>before)imported.add(c.id);
