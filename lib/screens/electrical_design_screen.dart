@@ -38,7 +38,7 @@ class _ElectricalDesignScreenState extends State<ElectricalDesignScreen>{
    final records=all.where((r)=>r.type=='Room electrical design').toList();
    if(!mounted)return;
    final picked=await showDialog<CalculationRecord>(context:context,builder:(ctx)=>SimpleDialog(title:const Text('Open saved room electrical design'),children:[
-    if(records.isEmpty)const Padding(padding:EdgeInsets.all(12),child:Text('No detailed electrical design records saved yet.')),
+    if(records.isEmpty)const Padding(padding:EdgeInsets.all(16),child:Text('No detailed electrical design records saved yet.')),
     for(final r in records)SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,r),child:Text('${projects.where((p)=>p.id==r.projectId).map((p)=>p.name).firstOrNull??'Project'} — ${r.label.isEmpty?r.createdAt.toLocal().toString():r.label}')),
     SimpleDialogOption(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
    ]));
@@ -60,8 +60,8 @@ class _ElectricalDesignScreenState extends State<ElectricalDesignScreen>{
    final options=[for(final record in all)for(final item in equipmentLoads(record))if(!used.contains(item.ref))(record:record,item:item)];
    if(!mounted)return;
    final picked=await showDialog<int>(context:context,builder:(ctx)=>SimpleDialog(title:const Text('Import saved lighting or AC load'),children:[
-    const Padding(padding:EdgeInsets.all(12),child:Text('Only records with established electrical input are shown. Select the correct project and room, and do not import overlapping revisions.')),
-    if(options.isEmpty)const Padding(padding:EdgeInsets.all(12),child:Text('No new compatible equipment-zone records.')),
+    const Padding(padding:EdgeInsets.all(16),child:Text('Only records with established electrical input are shown. Select the correct project and room, and do not import overlapping revisions.')),
+    if(options.isEmpty)const Padding(padding:EdgeInsets.all(16),child:Text('No new compatible equipment-zone records.')),
     for(var i=0;i<options.length;i++)SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,i),child:Text('${projects.where((p)=>p.id==options[i].record.projectId).map((p)=>p.name).firstOrNull??'Project'} — ${options[i].item.name}: ${options[i].item.quantity} × ${options[i].item.wattsEach.toStringAsFixed(1)} W')),
     SimpleDialogOption(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
    ]));
@@ -109,13 +109,13 @@ class _ElectricalDesignScreenState extends State<ElectricalDesignScreen>{
   SwitchListTile(value:sizeRoutes,title:const Text('Size all cables and DB feeders'),subtitle:const Text('Enter individual route conditions. Off = load and preliminary DB schedule only.'),onChanged:(v)=>setState((){sizeRoutes=v;clear();})),
   if(sizeRoutes)...[const Text('Cable results are preliminary. Enter verified correction factors and route limits. Neutral/harmonics, calculation of fault current, earth-fault disconnection, coordination and Ghana code checks are not included. Optional entered breaking capacity and let-through checks are available. Cumulative drop is a conservative impedance screen.'),routeFields(main)],
   const SizedBox(height:12),Text('1. Distribution boards',style:Theme.of(context).textTheme.titleLarge),
-  for(final b in boards)Card(key:ObjectKey(b),child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+  for(final b in boards)Card(key:ObjectKey(b),child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[
    field(b,'name','DB name / designation',numeric:false),if(sizeRoutes)routeFields(b),
    if(boards.length>1&&!circuits.any((c)=>c['board']==b['id']))TextButton(onPressed:()=>setState((){boards.remove(b);clear();}),child:const Text('Remove unused DB')),
   ]))),
   OutlinedButton(onPressed:boards.length>=30?null:addBoard,child:const Text('Add distribution board')),
   const SizedBox(height:12),Text('2. Final circuits',style:Theme.of(context).textTheme.titleLarge),
-  for(final c in circuits)Card(key:ObjectKey(c),child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+  for(final c in circuits)Card(key:ObjectKey(c),child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[
    Text(c['id']!),field(c,'name','Circuit description',numeric:false),choice(c,'board','Distribution board',{for(final b in boards)b['id']!:b['name']!}),
    choice(c,'phase','Circuit supply / phase',{'Auto':'Automatic single phase','L1':'L1',if(voltage==400)...{'L2':'L2','L3':'L3','3P':'Balanced three phase'}}),
    if(sizeRoutes)routeFields(c),
