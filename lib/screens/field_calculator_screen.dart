@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../widgets/result_card.dart';
 import '../widgets/engineering_input.dart';
 import '../widgets/save_dialog.dart';
+import '../utils/duty_transfers.dart';
+import '../services/storage_service.dart';
 
 class FieldInput {
   final String key, label, unit, initial;
@@ -30,6 +32,26 @@ class _FieldCalculatorScreenState extends State<FieldCalculatorScreen> {
   Map<String,double>? _result;
   late final Map<String,String> _units;
   String? _error;
+  bool _importing=false;
+  final _sources=<String,Map<String,dynamic>>{};
+  Future<void> _importDuty()async{
+    setState(()=>_importing=true);
+    try{
+      final records=await StorageService.instance.getAllCalculations(),projects=await StorageService.instance.getProjects();
+      final choices=[for(final r in records)for(final t in dutyTransfers(widget.tool.title,r))(record:r,transfer:t)];
+      if(!mounted)return;
+      final index=await showDialog<int>(context:context,builder:(ctx)=>SimpleDialog(title:const Text('Choose saved calculation input'),children:[
+        const Padding(padding:EdgeInsets.all(12),child:Text('Transfer the selected duty only. Check that project, system and design conditions match; other inputs remain editable.')),
+        if(choices.isEmpty)const Padding(padding:EdgeInsets.all(12),child:Text('No compatible saved calculations.')),
+        for(var i=0;i<choices.length;i++)SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,i),child:Text('${projects.where((p)=>p.id==choices[i].record.projectId).map((p)=>p.name).firstOrNull??'Project'} — ${choices[i].record.label.isEmpty?choices[i].record.type:choices[i].record.label}\n${choices[i].transfer.label}')),
+        SimpleDialogOption(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
+      ]));
+      if(index==null||!mounted)return;
+      final chosen=choices[index];
+      setState((){for(final entry in chosen.transfer.inputs.entries){final field=widget.tool.inputs.where((f)=>f.key==entry.key).firstOrNull;if(field==null)continue;_units[field.key]=field.unit;_controllers[field.key]!.text=entry.value.toString();_sources[field.key]={'recordId':chosen.record.id,'projectId':chosen.record.projectId,'scope':chosen.transfer.label,'value':entry.value,'unit':field.unit};}_result=null;_error=null;});
+    }catch(e){if(mounted)setState(()=>_error='Unable to load compatible saved calculation.');}
+    finally{if(mounted)setState(()=>_importing=false);}
+  }
   @override
   void initState(){
     super.initState();
@@ -65,10 +87,12 @@ class _FieldCalculatorScreenState extends State<FieldCalculatorScreen> {
                 const SizedBox(height:8),Text(tool.formula),
                 const SizedBox(height:8),Text(tool.note)]))),
             const SizedBox(height:16),
+            if(dutyImportTools.contains(tool.title))OutlinedButton(onPressed:_importing?null:_importDuty,child:const Text('Import compatible saved calculation')),
+            if(_sources.isNotEmpty)const Text('Imported fields are editable. Confirm the calculation scope before use.'),
             for(final f in tool.inputs)...[
               EngineeringInput(controller:_controllers[f.key]!,label:f.label,unit:f.unit,selectedUnit:_units[f.key]!,
                 onUnit:(u){final c=_controllers[f.key]!;final n=double.tryParse(c.text.trim());final factors=engineeringUnits(f.unit);if(n!=null&&n.isFinite)c.text=(n*factors[_units[f.key]]!/factors[u]!).toStringAsPrecision(12);_units[f.key]=u;_clear();},
-                onChanged:(_)=>_clear(),
+                onChanged:(_){_sources.remove(f.key);_clear();},
                 validator:(s){final n=double.tryParse((s??'').trim());
                   return n==null||!n.isFinite||n<0?'Enter a valid number.':null;}),
               const SizedBox(height:12),
@@ -82,8 +106,8 @@ class _FieldCalculatorScreenState extends State<FieldCalculatorScreen> {
               ],note:tool.note),
               const SizedBox(height:12),
               OutlinedButton.icon(onPressed:()=>showSaveCalculationDialog(context,
-                calcType:tool.title,inputData:{for(final f in tool.inputs)'${f.label} (${_units[f.key]})':double.parse(_controllers[f.key]!.text.trim())},
-                outputData:{for(final o in tool.outputs)'${o.label} (${o.unit})':_result![o.key],
+                calcType:tool.title,inputData:{if(_sources.isNotEmpty)'sourceInputs':_sources,for(final f in tool.inputs)'${f.label} (${_units[f.key]})':double.parse(_controllers[f.key]!.text.trim())},
+                outputData:{'canonicalOutputs':_result!,for(final o in tool.outputs)'${o.label} (${o.unit})':_result![o.key],
                   'Formula':tool.formula,'Assumptions':tool.note}),
                 icon:const Icon(Icons.save_outlined),label:const Text('Save to project')),
             ],
