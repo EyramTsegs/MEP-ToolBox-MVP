@@ -7,10 +7,10 @@ import 'package:mep_toolbox/widgets/result_card.dart';
 import 'package:mep_toolbox/theme.dart';
 
 void main() {
-  test('catalogue has 40 calculators, building summary and one BOQ entry', () {
-    expect(toolCatalog.length, 42);
-    expect(toolCatalog.where((t) => t.category != 'BOQ').length, 41);
-    expect(toolCatalog.map((t) => t.title).toSet().length, 42);
+  test('catalogue has 41 calculators, building summary and one BOQ entry', () {
+    expect(toolCatalog.length, 43);
+    expect(toolCatalog.where((t) => t.category != 'BOQ').length, 42);
+    expect(toolCatalog.map((t) => t.title).toSet().length, 43);
     expect(toolCatalog.every((t) => categories.containsKey(t.category)), isTrue);
   });
 

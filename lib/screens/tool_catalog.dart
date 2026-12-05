@@ -15,6 +15,7 @@ import 'lighting_design_screen.dart';
 import 'plumbing_sizing_screen.dart';
 import 'water_network_screen.dart';
 import 'sprinkler_line_screen.dart';
+import 'pump_selection_screen.dart';
 import 'boq_generator_screen.dart';
 
 class ToolEntry {
@@ -64,6 +65,7 @@ final toolCatalog=<ToolEntry>[
  const [FieldInput('p','Occupants','people'),FieldInput('q','Demand per person','L/day'),FieldInput('d','Storage duration','days','1'),FieldInput('r','Reserve allowance','%','10'),FieldInput('u','Usable tank fraction','%'),FieldInput('t','Nominal capacity per tank (0 = auto)','L','0')],
  const [FieldOutput('daily','Daily demand','L'),FieldOutput('litres','Usable storage','L'),FieldOutput('volume','Usable storage','m³'),FieldOutput('gross','Minimum gross storage','L'),FieldOutput('tankSize','Selected nominal tank size','L'),FieldOutput('tankCount','Required tank count','No.'),FieldOutput('selectedTotal','Selected nominal capacity','L')],
  (v)=>DesignSelections.tank(v['p']!,v['q']!,v['d']!,v['r']!,v['u']!,v['t']!)))),
+ ToolEntry('Plumbing','Manufacturer pump selection','Compare sourced curves against system duty',Icons.water,(_)=>const PumpSelectionScreen()),
  ToolEntry('Plumbing','Pump power','Pump duty and motor rating',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
  'Pump power','P hydraulic = ρgQH; shaft = hydraulic / pump efficiency; electrical input = shaft / motor efficiency','Water density 1000 kg/m³. Enter total dynamic head, actual pump and motor efficiencies and shaft reserve. Trial motor series is illustrative. Confirm pump curve, NPSH, operating range and motor duty.',
  const [FieldInput('q','Water flow','L/s'),FieldInput('h','Total dynamic head','m'),FieldInput('p','Pump efficiency','%'),FieldInput('m','Motor efficiency','%'),FieldInput('r','Motor shaft reserve','%','0')],
