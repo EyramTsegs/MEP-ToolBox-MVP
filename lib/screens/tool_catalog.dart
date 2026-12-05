@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../utils/field_calculators.dart';
 import '../utils/advanced_calculators.dart';
+import '../utils/design_selections.dart';
 import 'field_calculator_screen.dart';
 import 'building_summary_screen.dart';
 import 'electrical_load_screen.dart';
@@ -52,21 +53,21 @@ final toolCatalog=<ToolEntry>[
  const [FieldInput('a','Floor area','m²',''),FieldInput('h','Room height','m','2.7'),FieldInput('ach','Target air changes','1/h','')],
  const [FieldOutput('volume','Room volume','m³'),FieldOutput('flow','Airflow','m³/h'),FieldOutput('litres','Airflow','L/s')],
  (v)=>FieldCalculators.ventilation(v['a']!,v['h']!,v['ach']!)))),
- ToolEntry('Mechanical','Duct area and diameter','Airflow and velocity',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
- 'Duct area and diameter','A = Q / (3600 × v); d = √(4A/π)','Geometric estimate only; verify pressure drop, noise and actual duct selection.',
- const [FieldInput('q','Airflow','m³/h',''),FieldInput('v','Target velocity','m/s','')],
- const [FieldOutput('area','Cross-section','m²'),FieldOutput('diameter','Equivalent circular diameter','mm')],
- (v)=>FieldCalculators.duct(v['q']!,v['v']!)))),
- ToolEntry('Plumbing','Water storage','Daily demand and storage period',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
- 'Water storage','V = people × demand × days × (1 + reserve/100)','Enter verified demand. Excludes fire storage, dead volume and peak-flow checks.',
- const [FieldInput('p','Occupants','people',''),FieldInput('q','Demand per person','L/day',''),FieldInput('d','Storage duration','days','1'),FieldInput('r','Reserve allowance','%','10')],
- const [FieldOutput('daily','Daily demand','L'),FieldOutput('litres','Usable storage','L'),FieldOutput('volume','Usable storage','m³')],
- (v)=>FieldCalculators.storage(v['p']!,v['q']!,v['d']!,v['r']!)))),
- ToolEntry('Plumbing','Pump power','Hydraulic and input power',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
- 'Pump power','P = ρgQH; input = P / efficiency','Water density 1000 kg/m³; enter total dynamic head and combined pump/motor efficiency. Not a pump selection.',
- const [FieldInput('q','Water flow','L/s',''),FieldInput('h','Total dynamic head','m',''),FieldInput('e','Combined efficiency','%','')],
- const [FieldOutput('hydraulic','Hydraulic power','kW'),FieldOutput('input','Estimated input','kW')],
- (v)=>FieldCalculators.pump(v['q']!,v['h']!,v['e']!)))),
+ ToolEntry('Mechanical','Duct area and diameter','Round duct sizing and trial velocity',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
+ 'Duct area and diameter','A = Q / (3600 × v); d = √(4A/π)','Trial round duct diameter is from an illustrative commercial series. Enter an actual proposed internal diameter for the velocity check; pressure loss, acoustic limits, and fittings remain separate.',
+ const [FieldInput('q','Airflow','m³/h'),FieldInput('v','Maximum target velocity','m/s'),FieldInput('d','Actual trial internal diameter','mm')],
+ const [FieldOutput('area','Minimum cross-section','m²'),FieldOutput('diameter','Minimum circular diameter','mm'),FieldOutput('trialDiameter','Next example round duct size','mm'),FieldOutput('actualVelocity','Entered duct velocity','m/s'),FieldOutput('velocityPass','Entered duct meets target (1/0)','')],
+ (v)=>DesignSelections.duct(v['q']!,v['v']!,v['d']!)))),
+ ToolEntry('Plumbing','Water storage','Daily demand and commercial tank count',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
+ 'Water storage','Usable V = people × demand × days × (1 + reserve/100); gross V = usable / usable fraction; tanks = ceil(gross / nominal size)','Enter verified consumption and usable tank fraction; select a supplier tank size or enter your own. Excludes fire storage and peak-flow checks.',
+ const [FieldInput('p','Occupants','people'),FieldInput('q','Demand per person','L/day'),FieldInput('d','Storage duration','days','1'),FieldInput('r','Reserve allowance','%','10'),FieldInput('u','Usable tank fraction','%'),FieldInput('t','Nominal capacity per tank','L')],
+ const [FieldOutput('daily','Daily demand','L'),FieldOutput('litres','Usable storage','L'),FieldOutput('volume','Usable storage','m³'),FieldOutput('gross','Minimum gross storage','L'),FieldOutput('tankCount','Required tank count','No.'),FieldOutput('selectedTotal','Selected nominal capacity','L')],
+ (v)=>DesignSelections.tank(v['p']!,v['q']!,v['d']!,v['r']!,v['u']!,v['t']!)))),
+ ToolEntry('Plumbing','Pump power','Pump duty and motor rating',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
+ 'Pump power','P hydraulic = ρgQH; shaft = hydraulic / pump efficiency; electrical input = shaft / motor efficiency','Water density 1000 kg/m³. Enter total dynamic head, actual pump and motor efficiencies and shaft reserve. Trial motor series is illustrative. Confirm pump curve, NPSH, operating range and motor duty.',
+ const [FieldInput('q','Water flow','L/s'),FieldInput('h','Total dynamic head','m'),FieldInput('p','Pump efficiency','%'),FieldInput('m','Motor efficiency','%'),FieldInput('r','Motor shaft reserve','%','0')],
+ const [FieldOutput('flowM3h','Pump duty flow','m³/h'),FieldOutput('head','Pump duty head','m'),FieldOutput('hydraulic','Hydraulic power','kW'),FieldOutput('shaft','Required shaft power','kW'),FieldOutput('input','Electrical input','kW'),FieldOutput('motorKw','Trial motor shaft rating','kW'),FieldOutput('motorHp','Equivalent mechanical horsepower','HP')],
+ (v)=>DesignSelections.pump(v['q']!,v['h']!,v['p']!,v['m']!,v['r']!)))),
  ToolEntry('Plumbing','Pipe flow velocity','Flow through an actual internal bore',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
  'Pipe flow velocity','A = πd²/4; v = Q/A','Enter actual internal diameter, not nominal size. Does not calculate pressure loss.',
  const [FieldInput('q','Water flow','L/s',''),FieldInput('d','Internal bore','mm','')],
@@ -79,21 +80,21 @@ final toolCatalog=<ToolEntry>[
  (v)=>FieldCalculators.cooling(v['b']!)))),
 
  ToolEntry('Electrical','Generator capacity','Known load, room schedule or project loads',Icons.calculate,(_)=>const GeneratorCapacityScreen()),
- ToolEntry('Electrical','Transformer capacity','Apparent-power capacity screening',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
- 'Transformer capacity','kVA = kW / PF / permitted loading','Does not select a transformer. Verify harmonics, inrush, diversity, impedance, cooling and supply requirements.',
- const [FieldInput('kw','Design load','kW'),FieldInput('pf','Power factor','0–1','0.9'),FieldInput('u','Permitted loading','%','80')],
- const [FieldOutput('load','Load','kVA'),FieldOutput('kvaRating','Minimum capacity','kVA')],
- (v)=>AdvancedCalculators.capacity(v['kw']!,v['pf']!,v['u']!)))),
+ ToolEntry('Electrical','Transformer capacity','Demand, reserve and trial transformer rating',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
+ 'Transformer capacity','kVA = design kW × (1 + reserve/100) / PF / permitted loading / derating','Enter simultaneous demand, verified site derating and permitted loading. Trial catalogue is illustrative; verify voltage ratio, harmonics, inrush, impedance and fault duty.',
+ const [FieldInput('kw','Design load','kW'),FieldInput('pf','Power factor','0–1','0.9'),FieldInput('u','Permitted loading','%','80'),FieldInput('r','Future load allowance','%','0'),FieldInput('d','Site capacity factor','%','100')],
+ const [FieldOutput('load','Apparent design load','kVA'),FieldOutput('kvaRating','Minimum nominal rating','kVA'),FieldOutput('trial','Trial commercial rating','kVA')],
+ (v)=>DesignSelections.transformer(v['kw']!,v['pf']!,v['u']!,v['r']!,v['d']!)))),
  ToolEntry('Electrical','Power factor correction','Reactive power estimate',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
  'Power factor correction','Qc = P × [tan(acos(PF1)) − tan(acos(PF2))]','Assumes sinusoidal lagging loads. Verify harmonics, resonance, switching and utility requirements before choosing capacitors.',
  const [FieldInput('kw','Real power','kW'),FieldInput('a','Existing PF','0–1','0.8'),FieldInput('b','Target PF','0–1','0.95')],
  const [FieldOutput('kvar','Reactive compensation','kvar'),FieldOutput('before','Existing demand','kVA'),FieldOutput('after','Target demand','kVA')],
  (v)=>AdvancedCalculators.powerFactor(v['kw']!,v['a']!,v['b']!)))),
- ToolEntry('Electrical','UPS battery energy','Nominal battery capacity estimate',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
- 'UPS battery energy','E = P × t; nominal = E × (1 + reserve/100) / (efficiency × usable fraction)','Not a battery string or UPS selection. Verify discharge-rate curves, voltage limits, ageing, temperature and protection.',
- const [FieldInput('kw','AC real power','kW'),FieldInput('h','Backup duration','h'),FieldInput('v','Nominal battery voltage','V'),FieldInput('e','Overall efficiency','%','90'),FieldInput('u','Usable energy fraction','%','80'),FieldInput('r','Reserve markup','%','10')],
- const [FieldOutput('loadEnergy','Load energy','kWh'),FieldOutput('nominalEnergy','Nominal energy','kWh'),FieldOutput('capacityAh','Nominal capacity','Ah')],
- (v)=>AdvancedCalculators.battery(v['kw']!,v['h']!,v['v']!,v['e']!,v['u']!,v['r']!)))),
+ ToolEntry('Electrical','UPS battery energy','UPS rating and battery energy',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
+ 'UPS battery energy','UPS kVA must meet load kVA and rated kW; battery energy = P × t × reserve / efficiency / usable fraction','Trial UPS rating is illustrative. Verify battery voltage compatibility, discharge-rate curves, ageing, temperature, surge, topology and protective devices.',
+ const [FieldInput('kw','AC real power','kW'),FieldInput('h','Backup duration','h'),FieldInput('v','Nominal battery voltage','V'),FieldInput('e','Overall efficiency','%','90'),FieldInput('u','Usable energy fraction','%','80'),FieldInput('r','Reserve markup','%','10'),FieldInput('p','Load power factor','0–1'),FieldInput('f','UPS rated power factor','0–1'),FieldInput('l','Permitted loading','%','80')],
+ const [FieldOutput('loadEnergy','Load energy','kWh'),FieldOutput('nominalEnergy','Nominal energy','kWh'),FieldOutput('capacityAh','Nominal capacity','Ah'),FieldOutput('upsKva','Minimum UPS rating','kVA'),FieldOutput('trialKva','Trial commercial UPS rating','kVA'),FieldOutput('trialKw','Trial rated output power','kW')],
+ (v)=>DesignSelections.ups(v['kw']!,v['h']!,v['v']!,v['e']!,v['u']!,v['r']!,v['p']!,v['f']!,v['l']!)))),
  ToolEntry('Electrical','Three-phase load balance','Current deviation screening',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
  'Three-phase load balance','Average = (I1 + I2 + I3)/3; deviation = max |I − average| / average × 100','Use simultaneous phase-current measurements. This is not voltage unbalance or neutral-current analysis.',
  const [FieldInput('a','Phase L1','A'),FieldInput('b','Phase L2','A'),FieldInput('c','Phase L3','A')],
