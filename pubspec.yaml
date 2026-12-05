@@ -29,6 +29,8 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.0
+  # Host-only SQLite migration and persistence tests (Dart 3.9 compatible).
+  sqflite_common_ffi: 2.3.7+1
 
 flutter:
   uses-material-design: true

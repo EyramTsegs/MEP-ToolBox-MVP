@@ -11,11 +11,17 @@ Status: **OPEN — do not dispatch an APK build**. Passing Flutter analysis and 
 | Generator | Known kW/kVA, appliance schedules, backup selection, project imports, steady and starting screens | Manufacturer transient response, duty and derating verification |
 | Lighting and AC | Multi-zone schedules, preliminary equipment counts and capacity, detailed cooling mode | Verify reference illuminance and heat-gain assumptions; validate performance at design conditions |
 | Water supply | Fixture/known flow route sizing; branched fixed-demand network, bore and pressure checks | Verify fixture diversity, pipe dimensions/pressure classes and local rules; looped networks not supported |
-| Drainage | Partial-flow Manning bore sizing | Verify permitted slopes, discharge units, venting and actual pipe series; network sizing remains open |
-| Ventilation | Occupancy/area, ACH, specified flow | Ghana occupancy-specific outdoor-air and exhaust tables not verified; multiple-zone system not supported |
-| Fire protection | Existing demand/storage tools plus pressure-dependent serial sprinkler hydraulics | Applicable approved hazard criteria, design area, duration, sprinkler listings, branched/looped fire hydraulics and fire pump selection remain open |
-| Manufacturer selection | Pump curve comparisons using entered sourced points; example nominal equipment series | Populate verified model-specific local catalogues, revision and conditions; no claim of actual product availability |
-| Projects and BOQ | Saved records, selected project loads, selected pipe/lighting/AC/generator/cable take-off | Validate duplicate avoidance, physical Android save/edit/reopen, backup and upgrade from existing SQLite data |
+| Drainage | Partial-flow Manning sizing and connected gravity tree with downstream flow, actual design depth/velocity, invert schedule | Verify permitted slopes, fixture-unit diversity, venting, actual pipe series and applicable code; storm/surcharged systems are outside current scope |
+| Ventilation | Occupancy/area, ACH, specified flow, independent outdoor/exhaust zone schedules and shared single-supply recirculating AHU efficiency | Ghana occupancy-specific rates not verified; evaluate all design conditions and any secondary recirculation separately |
+| Fire protection | Demand/storage, serial and branched/looped pressure-dependent hydraulic calculations; sourced fire pump duty/curve comparison | Applicable approved hazard criteria, operating design area, duration, sprinkler and pump listings, actual supply/driver conditions and GNFS approval remain external |
+| Manufacturer selection | Persistent offline equipment reference library with source/revision/conditions, water/fire pump curve reuse, backup support; example nominal equipment series | Populate verified local product records and extend other product-specific selection engines as appropriate; no claim of product availability |
+| Projects and BOQ | Saved records, compatible engineering duty transfers, selected take-offs including gravity network, persistent BOQ import IDs remapped on copy/restore | Physical Android save/edit/reopen and upgrade QA; legacy BOQs have no historical import IDs and require one-time manual review |
+
+## Additional numerical sources
+
+- EPA EPANET 2.2 network-model reference: https://epanet-manual.readthedocs.io/en/dev/3_network_model.html (Hazen-Williams and emitter pressure-flow model; Ikanos implements its own mixed head-flow solver, not EPANET itself).
+- IES single-supply system ventilation parameters: https://help.iesve.com/ve2021/system_parameters_tab.htm (ASHRAE 62.1 system air fraction and critical zone efficiency, using entered adopted design rates).
+- Fire pump numerical selection context: https://aspe.org/pipeline/engineering-considerations-for-stationary-fire-pump-installations/ (actual approved criteria and manufacturer's curve must be entered).
 
 ## Source register
 

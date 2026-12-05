@@ -12,23 +12,28 @@ import '../models/models.dart';
 /// Schema mirrors the intended cloud design (Users, Projects, Calculations)
 /// but runs entirely on-device via SQLite for offline-first field use.
 class StorageService {
-  StorageService._internal();
+  StorageService._internal():_factory=null,_path=null;
+  /// Isolated database factory and path for integration tests.
+  StorageService.withDatabaseFactory(DatabaseFactory factory,String path):_factory=factory,_path=path;
+  final DatabaseFactory? _factory;
+  final String? _path;
   static final StorageService instance = StorageService._internal();
 
   Database? _db;
+  Future<Database>? _opening;
 
   Future<Database> get database async {
     if (_db != null) return _db!;
-    _db = await _initDb();
-    return _db!;
+    try{return _db=await (_opening??=_initDb());}
+    finally{_opening=null;}
   }
 
   Future<Database> _initDb() async {
-    final dbPath = await getDatabasesPath();
-    final path = join(dbPath, 'mep_toolbox.db');
-    return openDatabase(
+    final factory=_factory??databaseFactory;
+    final path=_path??join(await factory.getDatabasesPath(),'mep_toolbox.db');
+    return factory.openDatabase(
       path,
-      version: 4,
+      options:OpenDatabaseOptions(version: 4,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createEstimateTables(db);
         if (oldVersion < 3) await _upgradeProjects(db);
@@ -58,9 +63,14 @@ class StorageService {
         await _upgradeProjects(db);
         await _createEquipmentTable(db);
       },
-    );
+    ));
   }
 
+  Future<void> close() async {
+    final db=_db??(await _opening);
+    _db=null;_opening=null;
+    await db?.close();
+  }
   Future<void> _createEquipmentTable(Database db) async {
     await db.execute('CREATE TABLE IF NOT EXISTS equipment_library (id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
   }
