@@ -16,14 +16,15 @@ class LoadScheduleEditor extends StatelessWidget{
  @override
  Widget build(BuildContext context){
   final roomNames=spaceCatalog.values.expand((v)=>v).toSet().toList()..sort();
-  return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+  return Column(spacing:12,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
    Text(backupOnly?'Select equipment that requires backup power.':'Enter each circuit, room or load group.'),
    const Text('Reference wattages are editable planning examples. AC ratings must be electrical input, not cooling capacity. Demand percentages describe simultaneous operation, not daily hours.'),
-   for(final r in rooms)Card(key:ValueKey(r.id),child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   Row(children:[Expanded(child:Text('Room schedule',style:Theme.of(context).textTheme.titleMedium)),TextButton.icon(onPressed:()=>onChanged([...rooms,LoadRoom(nextId())]),icon:const Icon(Icons.add),label:const Text('Add room'))]),
+   for(final r in rooms)Card(key:ValueKey(r.id),child:ExpansionTile(maintainState:true,initiallyExpanded:r==rooms.first,title:Text('${(rooms.indexOf(r)+1).toString().padLeft(2,'0')} · ${r.name.isEmpty?'Room':r.name}'),subtitle:Text(total(r)),children:[Padding(padding:const EdgeInsets.all(16),child:Column(spacing:12,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     DropdownButtonFormField<String>(key:ValueKey('room-menu-${r.id}-${roomNames.contains(r.name)?r.name:''}'),initialValue:roomNames.contains(r.name)?r.name:'',isExpanded:true,decoration:const InputDecoration(labelText:'Room / group type (optional shortcut)'),items:[const DropdownMenuItem(value:'',child:Text('Custom / enter name')),for(final n in roomNames)DropdownMenuItem(value:n,child:Text(n))],onChanged:(v){if(v!=null)updateRoom(r.copy(name:v));}),
     TextFormField(key:ValueKey('room-name-${r.id}-${roomNames.contains(r.name)?r.name:'custom'}'),initialValue:r.name,decoration:const InputDecoration(labelText:'Room / load group name'),onChanged:(v)=>updateRoom(r.copy(name:v))),
     if(detailed)...[TextFormField(key:ValueKey('building-${r.id}'),initialValue:r.building,decoration:const InputDecoration(labelText:'Building / block (optional)'),onChanged:(v)=>updateRoom(r.copy(building:v))),TextFormField(key:ValueKey('floor-${r.id}'),initialValue:r.floor,decoration:const InputDecoration(labelText:'Floor / level (optional)'),onChanged:(v)=>updateRoom(r.copy(floor:v)))],
-    for(final item in r.items)Padding(key:ValueKey(item.id),padding:const EdgeInsets.only(top:12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    for(final item in r.items)Padding(key:ValueKey(item.id),padding:const EdgeInsets.only(top:12),child:Column(spacing:12,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
      DropdownButtonFormField<String>(key:ValueKey('kind-${item.id}-${item.kind}'),initialValue:item.kind,isExpanded:true,decoration:const InputDecoration(labelText:'Appliance / equipment'),items:[for(final n in applianceWatts.keys)DropdownMenuItem(value:n,child:Text(n,overflow:TextOverflow.ellipsis))],onChanged:(v){if(v!=null)updateItem(r,item.copy(kind:v,name:v=='Custom equipment'?'':v,watts:applianceWatts[v]==0?'':applianceWatts[v]!.toStringAsFixed(0)));}),
      if(item.kind=='Custom equipment')TextFormField(key:ValueKey('name-${item.id}'),initialValue:item.name,decoration:const InputDecoration(labelText:'Equipment name'),onChanged:(v)=>updateItem(r,item.copy(name:v))),
      TextFormField(key:ValueKey('quantity-${item.id}'),initialValue:item.quantity,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Quantity'),onChanged:(v)=>updateItem(r,item.copy(quantity:v))),
@@ -37,7 +38,7 @@ class LoadScheduleEditor extends StatelessWidget{
     OutlinedButton(onPressed:()=>updateRoom(r.copy(items:[...r.items,LoadItem(id:nextId(),circuit:detailed&&circuitNames.length==1?circuitNames.first:'',powerFactor:detailed?'':'1')])),child:const Text('Add appliance / equipment')),
     Text('Room demand: ${total(r)}'),
     TextButton(onPressed:()=>onChanged(rooms.where((x)=>x.id!=r.id).toList()),child:const Text('Remove room')),
-   ]))),
+   ]))])),
    OutlinedButton(onPressed:()=>onChanged([...rooms,LoadRoom(nextId())]),child:const Text('Add room / load group')),
    const Text('Example equipment references: Champion and Honda generator wattage guides. Confirm the actual nameplate input and motor starting demand.'),
    const SelectableText(applianceSource),const SelectableText(applianceSource2),
