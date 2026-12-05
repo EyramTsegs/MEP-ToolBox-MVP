@@ -51,3 +51,5 @@ jobs:
           path: build/app/outputs/flutter-apk/MEP-ToolBox-beta.apk
           if-no-files-found: error
           retention-days: 14
+
+# Preliminary device testing requires an explicitly authorized push or dispatch.
