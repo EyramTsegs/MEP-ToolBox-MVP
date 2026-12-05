@@ -40,7 +40,7 @@ class _NetworkServicesScreenState extends State<NetworkServicesScreen>{
    field(settings,'bores','Available actual internal bores (mm, comma-separated)',numeric:false),field(settings,'roughness','Manning roughness n'),field(settings,'fill','Maximum flow depth (% bore, up to 80)'),field(settings,'minVelocity','Minimum velocity at design flow (m/s)'),field(settings,'maxVelocity','Maximum velocity at design flow (m/s)'),field(settings,'invert','Outlet invert elevation (m)'),
   ]else const Text('Calculate separate outdoor supply and exhaust totals for independently supplied zones. Select each zone method and enter applicable project rates. This is not a shared recirculating AHU ventilation-efficiency calculation; makeup air and fan pressure must be evaluated separately.'),
   if(!drain)OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SharedAhuScreen())),child:const Text('Shared recirculating air handler')),
-  for(var i=0;i<rows.length;i++)Card(key:ObjectKey(rows[i]),child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+  for(var i=0;i<rows.length;i++)Card(key:ObjectKey(rows[i]),child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[
    Text(drain?'Segment ${i+1}':'Zone ${i+1}'),field(rows[i],'name','Name',numeric:false),
    if(drain)...[
     field(rows[i],'parent','Downstream segment number (0 = outlet)'),field(rows[i],'flow','Local design discharge (L/s)'),field(rows[i],'length','Length (m)'),field(rows[i],'slope','Slope (%)'),field(rows[i],'bore','Minimum permitted internal bore (mm)'),
