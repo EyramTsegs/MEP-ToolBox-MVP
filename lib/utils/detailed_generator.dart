@@ -15,5 +15,8 @@ Map<String,dynamic> sizeGeneratorFromDetailedDesign(Map<String,dynamic> design,{
  final required=math.max(continuous,starting);
  if(!required.isFinite)throw ArgumentError('Generator requirement outside supported range.');
  final nominal=generatorRatings.where((v)=>v>=required).firstOrNull;
- return {...r,'minimumContinuousKva':continuous,'startingScreenKva':starting,'minimumNominalKva':required,'trialKva':nominal,'trialKw':nominal==null?null:nominal*ratedPf,'backupPhaseEquivalentKva':phase,'backupStartingPhaseEquivalentKva':start,'backupPhaseKva':design['backupPhaseKva'],'backupPhaseStartingKva':design['backupPhaseStartingKva'],'loadPf':kw/kva};
+ final circuitPhases=<String,String>{};if(design['circuits'] is List){for(final c in design['circuits'] as List){if(c is Map&&c['id'] is String&&c['phase'] is String)circuitPhases[c['id'] as String]=c['phase'] as String;}}
+ final rooms=<Map<String,dynamic>>[];
+ if(design['rooms'] is List){for(final room in design['rooms'] as List){if(room is! Map||room['items'] is! List)continue;final items=[for(final i in room['items'] as List)if(i is Map&&i['backup']==true){...Map<String,dynamic>.from(i),'phase':circuitPhases[i['circuitId']]??'Unspecified'}];if(items.isNotEmpty)rooms.add({'room':room['room'],'building':room['building'],'floor':room['floor'],'backupKw':room['backupKw'],'backupKva':room['backupKva'],'backupStartingExtraKva':room['backupStartingExtraKva'],'items':items});}}
+ return {...r,'minimumContinuousKva':continuous,'startingScreenKva':starting,'minimumNominalKva':required,'trialKva':nominal,'trialKw':nominal==null?null:nominal*ratedPf,'backupPhaseEquivalentKva':phase,'backupStartingPhaseEquivalentKva':start,'backupPhaseKva':design['backupPhaseKva'],'backupPhaseStartingKva':design['backupPhaseStartingKva'],'loadPf':kw/kva,'backupRooms':rooms};
 }

@@ -5,15 +5,16 @@ import 'equipment_selection.dart';
 class DesignRoute{
  final double length,drop,minArea,otherFactor,soil,depth;
  final int temperature,groups;
+ final double? faultKa,breakingKa,letThrough,breakerOverride;
  final String method,material,insulation;
  final bool terminals90;
- const DesignRoute({required this.length,required this.drop,required this.minArea,required this.temperature,required this.groups,required this.method,this.material='Copper',this.insulation='PVC',this.terminals90=false,this.otherFactor=1,this.soil=2.5,this.depth=0.7});
- Map<String,dynamic> toJson()=>{'lengthM':length,'dropLimit':drop,'minArea':minArea,'temperature':temperature,'groups':groups,'method':method,'material':material,'insulation':insulation,'terminals90':terminals90,'otherFactor':otherFactor,'soil':soil,'depth':depth};
+ const DesignRoute({required this.length,required this.drop,required this.minArea,required this.temperature,required this.groups,required this.method,this.material='Copper',this.insulation='PVC',this.terminals90=false,this.otherFactor=1,this.soil=2.5,this.depth=0.7,this.faultKa,this.breakingKa,this.letThrough,this.breakerOverride});
+ Map<String,dynamic> toJson()=>{'lengthM':length,'dropLimit':drop,'minArea':minArea,'temperature':temperature,'groups':groups,'method':method,'material':material,'insulation':insulation,'terminals90':terminals90,'otherFactor':otherFactor,'soil':soil,'depth':depth,'faultKa':faultKa,'breakingKa':breakingKa,'letThrough':letThrough,'breakerOverride':breakerOverride};
  Map<String,dynamic> size(double amps,int voltage,{required bool feeder}){
   // For three-phase four-wire feeders, use the worst phase and a conservative
   // round-trip impedance allowance, not the balanced-load drop prediction.
   final factor=feeder&&voltage==400?6.0:1.5;
-  final r=selectCable(current:amps,length:length,voltage:voltage,pf:math.sqrt(0.5),method:method,temperature:temperature,circuits:groups,dropLimit:drop/factor,minArea:minArea,material:material,insulation:insulation,terminals90:terminals90,otherFactor:otherFactor,soilResistivity:soil,burialDepth:depth);
+  final r=selectCable(current:amps,length:length,voltage:voltage,pf:math.sqrt(0.5),method:method,temperature:temperature,circuits:groups,dropLimit:drop/factor,minArea:minArea,material:material,insulation:insulation,terminals90:terminals90,otherFactor:otherFactor,soilResistivity:soil,burialDepth:depth,faultKa:faultKa,breakerKa:breakingKa,letThrough:letThrough,breakerOverride:breakerOverride);
   return {...r,'lengthM':length,'routeDropScreenPercent':(r['dropPercent'] as num)*factor,'routeDropAllowancePercent':drop,'route':toJson(),'voltage':voltage};
  }
 }
@@ -97,7 +98,7 @@ Map<String,dynamic> roomElectricalDesign({required List<LoadRoom> rooms,required
   final trialWays=_ways.where((v)=>v>=requiredWays).firstOrNull;
   final breaker=breakerRatings.where((v)=>v>=maxA).firstOrNull;
   final row=<String,dynamic>{'id':b.id,'name':b.name,'phaseDemandKva':phaseKva,'phaseCurrentA':amps,'maxPhaseA':maxA,'usedWaysPerPhase':ways,'minimumWaysPerPhase':requiredWays,'trialWaysPerPhase':trialWays,'trialIncomerA':breaker,'trialBusbarMinimumA':breaker,'totalDemandKva':phaseKva.fold<double>(0,(a,b)=>a+b)};
-  if(sizeRoutes){if(b.route==null)throw ArgumentError('Enter feeder conditions for ${b.name}.');if(maxA<=0)throw ArgumentError('${b.name} has no simultaneous demand. Review demand factors.');row['feeder']=b.route!.size(maxA,voltage,feeder:true);}
+  if(sizeRoutes){if(b.route==null)throw ArgumentError('Enter feeder conditions for ${b.name}.');if(maxA<=0)throw ArgumentError('${b.name} has no simultaneous demand. Review demand factors.');final feeder=b.route!.size(maxA,voltage,feeder:true);row['feeder']=feeder;row['trialIncomerA']=feeder['breakerA'];row['trialBusbarMinimumA']=feeder['breakerA'];}
   boardRows.add(row);
  }
  final phaseA=global.map((v)=>v*1000/phaseV).toList(),maxA=_max(phaseA);
@@ -105,7 +106,7 @@ Map<String,dynamic> roomElectricalDesign({required List<LoadRoom> rooms,required
  final main=<String,dynamic>{'name':'Main distribution board','phaseCurrentA':phaseA,'maxPhaseA':maxA,'outgoingFeeders':boards.length,'minimumWaysPerPhase':(boards.length*(1+sparePercent/100)).ceil(),'trialWaysPerPhase':_ways.where((v)=>v>=(boards.length*(1+sparePercent/100)).ceil()).firstOrNull,'trialIncomerA':mainBreaker,'trialBusbarMinimumA':mainBreaker};
  if(sizeRoutes){
   if(mainRoute==null)throw ArgumentError('Enter the incoming main cable conditions.');
-  final m=mainRoute.size(maxA,voltage,feeder:true);main['cable']=m;
+  final m=mainRoute.size(maxA,voltage,feeder:true);main['cable']=m;main['trialIncomerA']=m['breakerA'];main['trialBusbarMinimumA']=m['breakerA'];
   for(final c in circuitRows){
    final db=boardRows.firstWhere((b)=>b['id']==c['boardId']);
    final drop=(m['routeDropScreenPercent'] as num)+(db['feeder']['routeDropScreenPercent'] as num)+(c['cable']['routeDropScreenPercent'] as num);
