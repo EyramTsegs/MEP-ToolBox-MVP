@@ -1,156 +1,88 @@
 import 'package:flutter/material.dart';
+import '../models/models.dart';
 import '../utils/calculators.dart';
-import 'automatic_cable_screen.dart';
-import '../widgets/result_card.dart';
+import '../utils/load_schedule.dart';
+import '../utils/project_loads.dart';
+import '../widgets/load_schedule_editor.dart';
+import '../widgets/project_load_picker.dart';
 import '../widgets/engineering_input.dart';
+import '../widgets/result_card.dart';
 import '../widgets/save_dialog.dart';
+import 'automatic_cable_screen.dart';
 
-class ElectricalLoadScreen extends StatefulWidget {
-  const ElectricalLoadScreen({super.key});
-
-  @override
-  State<ElectricalLoadScreen> createState() => _ElectricalLoadScreenState();
+class ElectricalLoadScreen extends StatefulWidget{
+ const ElectricalLoadScreen({super.key});
+ @override
+ State<ElectricalLoadScreen> createState()=>_ElectricalLoadScreenState();
 }
-
-class _ElectricalLoadScreenState extends State<ElectricalLoadScreen> {
-  final _displayUnits=<String,String>{};
-  final _lightingCtrl = TextEditingController();
-  final _socketCtrl = TextEditingController();
-  final _socketWattsCtrl = TextEditingController(text:'200');
-  final _acCtrl = TextEditingController();
-  final _heaterCtrl = TextEditingController();
-  final _otherCtrl = TextEditingController();
-  int _voltage = 230;
-
-  ElectricalLoadResult? _result;
-
-  final _pfCtrl = TextEditingController(text: '0.9');
-  @override
-  void dispose() {
-    _lightingCtrl.dispose();
-    _socketCtrl.dispose();
-    _socketWattsCtrl.dispose();
-    _acCtrl.dispose();
-    _heaterCtrl.dispose();
-    _otherCtrl.dispose();
-    _pfCtrl.dispose();
-    super.dispose();
-  }
-
-  void _calculate() {
-    setState(() => _result = null);
-    try {
-      if (_lightingCtrl.text.trim().isNotEmpty) {
-        final n = double.tryParse(_lightingCtrl.text.trim());
-        if (n == null || !n.isFinite || n < 0) throw ArgumentError('Check numeric inputs.');
-      }
-      if (_socketCtrl.text.trim().isNotEmpty) {
-        final n = int.tryParse(_socketCtrl.text.trim());
-        if (n == null || !n.isFinite || n < 0) throw ArgumentError('Check numeric inputs.');
-      }
-      if (_acCtrl.text.trim().isNotEmpty) {
-        final n = double.tryParse(_acCtrl.text.trim());
-        if (n == null || !n.isFinite || n < 0) throw ArgumentError('Check numeric inputs.');
-      }
-      if (_heaterCtrl.text.trim().isNotEmpty) {
-        final n = double.tryParse(_heaterCtrl.text.trim());
-        if (n == null || !n.isFinite || n < 0) throw ArgumentError('Check numeric inputs.');
-      }
-      if (_otherCtrl.text.trim().isNotEmpty) {
-        final n = double.tryParse(_otherCtrl.text.trim());
-        if (n == null || !n.isFinite || n < 0) throw ArgumentError('Check numeric inputs.');
-      }
-      if (true) {
-        final n = double.tryParse(_pfCtrl.text.trim());
-        if (n == null || !n.isFinite || n <= 0) throw ArgumentError('Check numeric inputs.');
-      }
-    final lighting = double.tryParse(_lightingCtrl.text) ?? 0;
-    final sockets = int.tryParse(_socketCtrl.text) ?? 0;
-    final ac = double.tryParse(_acCtrl.text) ?? 0;
-    final heater = double.tryParse(_heaterCtrl.text) ?? 0;
-    final other = double.tryParse(_otherCtrl.text) ?? 0;
-
-    setState(() {
-      _result = Calculators.electricalLoad(
-        lightingW: lighting,
-        socketCount: sockets,
-        socketWattEach: double.tryParse(_socketWattsCtrl.text)??double.nan,
-        acLoadKw: ac,
-        waterHeaterKw: heater,
-        otherLoadKw: other,
-        voltage: _voltage,
-        powerFactor: double.parse(_pfCtrl.text),
-      );
-    });
-    } on ArgumentError catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message.toString())));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Electrical Load Calculator')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CanonicalEngineeringInput(controller:_lightingCtrl,label:'Lighting load',unit:'W',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Lighting load']=v),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _socketCtrl,
-              onChanged: (_) { if (_result != null) setState(() => _result = null); },
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Socket outlet count'),
-            ),
-            CanonicalEngineeringInput(controller:_socketWattsCtrl,label:'Design watts per socket outlet',unit:'W',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Socket watts']=v),
-            const Text('Editable planning allowance; enter the actual simultaneous socket load where known.'),
-            const SizedBox(height: 12),
-            CanonicalEngineeringInput(controller:_acCtrl,label:'AC electrical input (not cooling capacity)',unit:'kW',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['AC electrical input (not cooling capacity)']=v),
-            const SizedBox(height: 12),
-            CanonicalEngineeringInput(controller:_heaterCtrl,label:'Water heater electrical input',unit:'kW',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Water heater electrical input']=v),
-            const SizedBox(height: 12),
-            CanonicalEngineeringInput(controller:_otherCtrl,label:'Other loads',unit:'kW',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Other loads']=v),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<int>(
-              initialValue: _voltage,
-              decoration: const InputDecoration(labelText: 'Voltage'),
-              items: const [
-                DropdownMenuItem(value: 230, child: Text('230V (Single-Phase)')),
-                DropdownMenuItem(value: 400, child: Text('400V (Three-Phase)')),
-              ],
-              onChanged: (v) => setState(() { _voltage = v ?? 230; _result = null; }),
-            ),
-            CanonicalEngineeringInput(controller:_pfCtrl,label:'Power factor',unit:'0–1',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Power factor']=v),
-            const SizedBox(height: 12),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
-              onPressed: _calculate,
-              icon: const Icon(Icons.calculate),
-              label: const Text('Calculate'),
-            ),
-            if (_result != null) ...[
-              const SizedBox(height: 20),
-              ResultCard(
-                title: 'Load Summary',
-                rows: [
-                  ResultRow('Total Load', '${_result!.totalLoadKw.toStringAsFixed(2)} kW'),
-                  ResultRow('Apparent Power', '${_result!.totalLoadKva.toStringAsFixed(2)} kVA'),
-                  ResultRow('Current', '${_result!.currentAmps.toStringAsFixed(1)} A'),
-                ],
-                note: 'Continue below to select a cable and breaker for this design current, or save the load alone for a building-level calculation.',
-              ),
-              const SizedBox(height: 12),
-              AutomaticCableForm(key:ValueKey(_result),embedded:true,initialCurrent:_result!.currentAmps,initialVoltage:_voltage,initialPf:double.parse(_pfCtrl.text),
-                loadInputs:{'selectedUnits':Map<String,String>.from(_displayUnits),'powerFactor':_pfCtrl.text,'lightingW':_lightingCtrl.text,'sockets':_socketCtrl.text,'socketWattsEach':_socketWattsCtrl.text,'acKw':_acCtrl.text,'heaterKw':_heaterCtrl.text,'otherKw':_otherCtrl.text,'voltage':_voltage},
-                loadOutputs:{'totalLoadKw':_result!.totalLoadKw,'totalLoadKva':_result!.totalLoadKva,'currentAmps':_result!.currentAmps,'phaseRecommendation':_result!.phaseRecommendation}),
-              const SizedBox(height:12),
-              OutlinedButton(onPressed:()=>showSaveCalculationDialog(context,calcType:'electrical',inputData:{'powerFactor':_pfCtrl.text,'lightingW':_lightingCtrl.text,'sockets':_socketCtrl.text,'socketWattsEach':_socketWattsCtrl.text,'acKw':_acCtrl.text,'heaterKw':_heaterCtrl.text,'otherKw':_otherCtrl.text,'voltage':_voltage},outputData:{'totalLoadKw':_result!.totalLoadKw,'totalLoadKva':_result!.totalLoadKva,'currentAmps':_result!.currentAmps,'selectionStatus':'Load only; cable selection not completed'}),child:const Text('Save load only for generator or feeder design')),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+class _ElectricalLoadScreenState extends State<ElectricalLoadScreen>{
+ String mode='Known total',unit='kW';
+ int voltage=230;
+ final fields={for(final e in {'total':'','pf':'0.9','lights':'0','sockets':'0','socketW':'200','ac':'0','heater':'0','other':'0'}.entries)e.key:TextEditingController(text:e.value)};
+ List<LoadRoom> rooms=[];
+ List<CalculationRecord> selected=[];
+ ElectricalLoadResult? result;
+ Map<String,dynamic> inputs={};
+ String? error;
+ @override
+ void dispose(){for(final c in fields.values)c.dispose();super.dispose();}
+ void clear(){result=null;inputs={};error=null;}
+ double read(String key)=>double.tryParse(fields[key]!.text.trim())??double.nan;
+ void calculate(){
+  setState(clear);
+  try{
+   final pf=read('pf');
+   double kw;
+   final details=<String,dynamic>{'mode':mode,'voltage':voltage,'powerFactor':pf};
+   if(mode=='Known total'){
+    kw=read('total')*(unit=='kVA'?pf:1);
+    details.addAll({'enteredLoad':read('total'),'enteredUnit':unit});
+   }else if(mode=='Room schedule'){
+    final totals=scheduleTotals(rooms);
+    kw=totals['totalKw'] as double;details.addAll(totals);
+   }else if(mode=='Import project'){
+    if(selected.isEmpty)throw ArgumentError('Select saved electrical loads.');
+    kw=selected.fold<double>(0,(s,r)=>s+projectElectricalKw(r)!);
+    details['sourceRecords']=[for(final r in selected){'id':r.id,'type':r.type,'room':r.room,'kW':projectElectricalKw(r)}];
+   }else{
+    final count=read('sockets');
+    for(final key in ['lights','sockets','socketW','ac','heater','other']){Calculators.validate(read(key),key);}
+    if(count!=count.roundToDouble())throw ArgumentError('Socket count must be a whole number.');
+    kw=read('lights')/1000+count*read('socketW')/1000+read('ac')+read('heater')+read('other');
+    details.addAll({for(final k in ['lights','sockets','socketW','ac','heater','other'])k:read(k)});
+   }
+   final r=Calculators.electricalLoad(lightingW:0,socketCount:0,acLoadKw:0,waterHeaterKw:0,otherLoadKw:kw,voltage:voltage,powerFactor:pf);
+   FocusScope.of(context).unfocus();
+   setState((){result=r;inputs=details;});
+  }on ArgumentError catch(e){setState(()=>error=e.message.toString());}
+ }
+ Widget field(String key,String label,String unit)=>Padding(padding:const EdgeInsets.only(bottom:10),child:CanonicalEngineeringInput(key:ValueKey('$key:$unit'),controller:fields[key]!,label:label,unit:unit,onChanged:()=>setState(clear)));
+ @override
+ Widget build(BuildContext context){
+  final r=result;
+  final outputs=r==null?<String,dynamic>{}:{'totalLoadKw':r.totalLoadKw,'totalLoadKva':r.totalLoadKva,'currentAmps':r.currentAmps,'phaseRecommendation':r.phaseRecommendation};
+  return Scaffold(appBar:AppBar(title:const Text('Electrical Load Calculator')),body:SingleChildScrollView(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   DropdownButtonFormField<String>(initialValue:mode,isExpanded:true,decoration:const InputDecoration(labelText:'Load calculation method'),items:[for(final s in ['Known total','Room schedule','Grouped totals','Import project'])DropdownMenuItem(value:s,child:Text(s))],onChanged:(v){if(v!=null)setState((){mode=v;selected=[];clear();});}),
+   if(mode=='Known total')...[
+    DropdownButtonFormField<String>(initialValue:unit,items:const [DropdownMenuItem(value:'kW',child:Text('kW')),DropdownMenuItem(value:'kVA',child:Text('kVA'))],onChanged:(v){if(v!=null)setState((){unit=v;fields['total']!.clear();clear();});}),
+    field('total','Known simultaneous demand',unit),
+   ],
+   if(mode=='Room schedule')LoadScheduleEditor(rooms:rooms,onChanged:(v)=>setState((){rooms=v;clear();})),
+   if(mode=='Import project')ProjectLoadPicker(onChanged:(v)=>setState((){selected=v;clear();})),
+   if(mode=='Grouped totals')...[
+    field('lights','Lighting load','W'),field('sockets','Socket outlet count','No.'),field('socketW','Design watts per socket outlet','W'),
+    const Text('Socket wattage is an editable allowance, not a code demand factor.'),
+    field('ac','AC electrical input','kW'),field('heater','Water heater electrical input','kW'),field('other','Other electrical loads','kW'),
+   ],
+   DropdownButtonFormField<int>(initialValue:voltage,decoration:const InputDecoration(labelText:'Supply'),items:const [DropdownMenuItem(value:230,child:Text('230 V single phase')),DropdownMenuItem(value:400,child:Text('400 V balanced three phase'))],onChanged:(v){if(v!=null)setState((){voltage=v;clear();});}),
+   field('pf','Power factor','0–1'),
+   ElevatedButton.icon(onPressed:calculate,icon:const Icon(Icons.calculate),label:const Text('Calculate')),
+   if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
+   if(r!=null)...[
+    ResultCard(title:'Load Summary',rows:[ResultRow('Total simultaneous load','${r.totalLoadKw.toStringAsFixed(3)} kW'),ResultRow('Apparent power','${r.totalLoadKva.toStringAsFixed(3)} kVA'),ResultRow('Design current','${r.currentAmps.toStringAsFixed(2)} A')],note:'Use actual combined power factor and balanced phase loading. Continue with feeder/circuit conditions or save the load alone.'),
+    AutomaticCableForm(key:ValueKey(r),embedded:true,initialCurrent:r.currentAmps,initialVoltage:voltage,initialPf:read('pf'),loadInputs:inputs,loadOutputs:outputs),
+    OutlinedButton(onPressed:()=>showSaveCalculationDialog(context,calcType:'electrical',inputData:inputs,outputData:{...outputs,'selectionStatus':'Load only; cable selection not completed'}),child:const Text('Save load only for generator or feeder design')),
+   ],
+  ])));
+ }
 }
