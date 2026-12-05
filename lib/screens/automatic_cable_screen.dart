@@ -73,7 +73,7 @@ class _AutomaticCableFormState extends State<AutomaticCableForm>{
  @override
  Widget build(BuildContext context){
   final r=result;
-  return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+  return Column(spacing:12,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
    if(!widget.embedded)OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ElectricalDesignScreen())),child:const Text('Size circuits and DB feeders from room schedule')),
    Text(widget.embedded?'Circuit design and automatic cable selection':'Enter circuit conditions; the app selects from the reference catalogue.',style:Theme.of(context).textTheme.titleMedium),
    const Text('Single radial circuit or balanced three-phase feeder, unarmoured cables. No parallel runs, ring circuits, significant neutral harmonics or grouped underground runs.'),
