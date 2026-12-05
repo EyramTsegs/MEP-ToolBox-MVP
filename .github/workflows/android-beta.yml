@@ -9,6 +9,9 @@ on:
         required: true
         type: boolean
         default: false
+concurrency:
+  group: android-beta-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -32,12 +35,12 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - name: Build Android debug beta
-        if: success() && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.engineering_review_complete == true))
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.engineering_review_complete == true
         run: |
           flutter build apk --debug
           cp build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/MEP-ToolBox-beta.apk
       - uses: actions/upload-artifact@v6
-        if: success() && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.engineering_review_complete == true))
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.engineering_review_complete == true
         with:
           name: MEP-ToolBox-beta
           path: build/app/outputs/flutter-apk/MEP-ToolBox-beta.apk
