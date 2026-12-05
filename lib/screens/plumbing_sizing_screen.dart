@@ -57,7 +57,7 @@ class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
   const Text('Size one supply route at a time. For a shared main, include all downstream coincident demand; for branches, use pressure remaining after upstream losses. Water approximately 20°C; no automatic fixture-unit diversity or water hammer model.'),
   SwitchListTile(title:const Text('Enter known design flow instead'),value:known,onChanged:(v)=>setState((){known=v;clear();})),
   if(known)field('flow','Design flow (L/s)')else ...[
-   for(final f in fixtures)Card(key:ValueKey(f.id),child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+   for(final f in fixtures)Card(key:ValueKey(f.id),child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[
     DropdownButtonFormField<String>(initialValue:f.type,isExpanded:true,decoration:const InputDecoration(labelText:'Fixture type'),items:['Basin','WC cistern','Shower','Sink','Bath','Bidet','Urinal','Washing machine','Dishwasher','Utility sink','Hose bib','Custom'].map((x)=>DropdownMenuItem(value:x,child:Text(x,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setState((){f.type=v!;clear();})),
     if(f.type=='Custom')TextFormField(initialValue:f.name,decoration:const InputDecoration(labelText:'Fixture name'),onChanged:(v)=>setState((){f.name=v;clear();})),
     TextFormField(initialValue:f.count,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Quantity'),onChanged:(v)=>setState((){f.count=v;clear();})),
