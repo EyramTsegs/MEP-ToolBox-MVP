@@ -2,6 +2,7 @@ import 'package:uuid/uuid.dart';
 import '../models/backup.dart';
 import 'dart:convert';
 import '../models/estimate.dart';
+import '../models/equipment_record.dart';
 import 'dart:async';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
@@ -27,10 +28,11 @@ class StorageService {
     final path = join(dbPath, 'mep_toolbox.db');
     return openDatabase(
       path,
-      version: 3,
+      version: 4,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createEstimateTables(db);
         if (oldVersion < 3) await _upgradeProjects(db);
+        if (oldVersion < 4) await _createEquipmentTable(db);
       },
       onCreate: (db, version) async {
         await db.execute('''
@@ -54,10 +56,26 @@ class StorageService {
         ''');
         await _createEstimateTables(db);
         await _upgradeProjects(db);
+        await _createEquipmentTable(db);
       },
     );
   }
 
+  Future<void> _createEquipmentTable(Database db) async {
+    await db.execute('CREATE TABLE IF NOT EXISTS equipment_library (id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
+  }
+  Future<List<EquipmentRecord>> getEquipment() async {
+    final db=await database;
+    return (await db.query('equipment_library',orderBy:'id')).map((r)=>EquipmentRecord.fromJson(jsonDecode(r['payload'] as String) as Map<String,dynamic>)).toList();
+  }
+  Future<void> saveEquipment(EquipmentRecord record) async {
+    final db=await database;
+    await db.insert('equipment_library',{'id':record.id,'payload':jsonEncode(record.toJson())},conflictAlgorithm:ConflictAlgorithm.replace);
+  }
+  Future<void> deleteEquipment(String id) async {
+    final db=await database;
+    await db.delete('equipment_library',where:'id = ?',whereArgs:[id]);
+  }
   Future<void> _upgradeProjects(Database db) async {
     for(final col in ['client','location','reference','notes']){
       await db.execute("ALTER TABLE projects ADD COLUMN $col TEXT NOT NULL DEFAULT ''");
@@ -102,7 +120,8 @@ class StorageService {
       'format':'ikanos-mep-backup','version':1,'exported_at':DateTime.now().toIso8601String(),
       'projects':await txn.query('projects'),'calculations':await txn.query('calculations'),
       'estimates':[for(final row in await txn.query('estimates')) {'project_id':row['project_id'],'estimate':jsonDecode(row['payload'] as String)}],
-      'prices':[for(final row in await txn.query('price_library')) jsonDecode(row['payload'] as String)]
+      'prices':[for(final row in await txn.query('price_library')) jsonDecode(row['payload'] as String)],
+      'equipment':[for(final row in await txn.query('equipment_library')) jsonDecode(row['payload'] as String)]
     }));
   }
   /// Merge as independent copies; existing project data is never overwritten.
@@ -121,6 +140,10 @@ class StorageService {
       }
       for(final e in data.estimates.entries){
         await txn.insert('estimates',{'project_id':ids[e.key]!,'payload':jsonEncode(e.value.remapImportedCalculations(calcIds).toJson())});
+      }
+      for(final entry in data.equipment){
+        final record=entry.withId(const Uuid().v4());
+        await txn.insert('equipment_library',{'id':record.id,'payload':jsonEncode(record.toJson())});
       }
       for(final p in data.prices){
         await txn.insert('price_library',{'id':const Uuid().v4(),'payload':jsonEncode(p.toJson())});

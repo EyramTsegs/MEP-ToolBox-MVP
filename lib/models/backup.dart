@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'models.dart';
 import 'estimate.dart';
+import 'equipment_record.dart';
 
 /// Validates the complete backup before any database changes are made.
 class BackupData {
@@ -8,7 +9,8 @@ class BackupData {
  final List<CalculationRecord> calculations;
  final Map<String,Estimate> estimates;
  final List<EstimateLine> prices;
- BackupData(this.projects,this.calculations,this.estimates,this.prices);
+ final List<EquipmentRecord> equipment;
+ BackupData(this.projects,this.calculations,this.estimates,this.prices,[this.equipment=const []]);
  factory BackupData.parse(String raw) {
    if(raw.length>10000000) throw const FormatException('Backup too large.');
    final m=jsonDecode(raw) as Map<String,dynamic>;
@@ -36,6 +38,9 @@ class BackupData {
      estimates[id]=Estimate.fromJson(Map<String,dynamic>.from(row['estimate'] as Map));
    }
    final prices=rows('prices').map(EstimateLine.fromJson).toList();
-   return BackupData(projects,calculations,estimates,prices);
+   final equipment=m.containsKey('equipment')?rows('equipment').map(EquipmentRecord.fromJson).toList():<EquipmentRecord>[];
+   final equipmentIds=<String>{};
+   for(final e in equipment){if(!equipmentIds.add(e.id))throw const FormatException('Duplicate equipment record.');}
+   return BackupData(projects,calculations,estimates,prices,equipment);
  }
 }

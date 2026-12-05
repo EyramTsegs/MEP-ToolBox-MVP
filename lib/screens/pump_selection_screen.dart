@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../utils/pump_curves.dart';
+import 'equipment_library_screen.dart';
 import '../widgets/result_card.dart';
 import '../widgets/save_dialog.dart';
 
@@ -16,6 +17,7 @@ class _PumpSelectionScreenState extends State<PumpSelectionScreen>{
  void clear(){result=null;inputs=null;error=null;}
  double n(String? s,String label){final v=double.tryParse(s??'');if(v==null||!v.isFinite)throw ArgumentError('Enter valid $label.');return v;}
  Widget field(Map<String,String> m,String k,String label,{bool numeric=true,int lines=1})=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextFormField(initialValue:m[k],maxLines:lines,keyboardType:numeric?const TextInputType.numberWithOptions(decimal:true):TextInputType.multiline,decoration:InputDecoration(labelText:label),onChanged:(v)=>setState((){m[k]=v;clear();})));
+ Future<void> loadModel()async{try{final r=await chooseEquipment(context,'Water pump');if(r!=null&&mounted)setState((){models.add({'model':'${r.title} — ${r.conditions}','source':'${r.source} · ${r.revision}',for(final k in ['motor','min','max','curve'])k:r.data[k]??''});clear();});}catch(e){if(mounted)setState(()=>error='Unable to load equipment reference.');}}
  void calculate(){setState(clear);try{
   if(models.isEmpty)throw ArgumentError('Add at least one manufacturer pump.');
   final out=<Map<String,dynamic>>[];
@@ -39,6 +41,7 @@ class _PumpSelectionScreenState extends State<PumpSelectionScreen>{
    TextButton(onPressed:()=>setState((){models.removeAt(i);clear();}),child:const Text('Remove candidate')),
   ]))),
   OutlinedButton(onPressed:models.length>=20?null:()=>setState((){models.add({'model':'','source':'','motor':'','min':'','max':'','curve':''});clear();}),child:const Text('Add manufacturer candidate')),
+  OutlinedButton(onPressed:models.length>=20?null:loadModel,child:const Text('Load water pump from library')),
   FilledButton(onPressed:calculate,child:const Text('Compare candidates')),
   if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
   if(result!=null)...[

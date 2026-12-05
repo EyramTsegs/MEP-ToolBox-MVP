@@ -40,7 +40,7 @@ class _BackupScreenState extends State<BackupScreen>{
    if(!mounted)return;
    final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
     title:const Text('Import backup as copies?'),
-    content:Text('${data.projects.length} projects, ${data.calculations.length} calculations, ${data.estimates.length} estimates and ${data.prices.length} saved rates. Existing records are kept. Importing again creates more copies.'),
+    content:Text('${data.projects.length} projects, ${data.calculations.length} calculations, ${data.estimates.length} estimates ${data.prices.length} saved rates and ${data.equipment.length} equipment records. Existing records are kept. Importing again creates more copies.'),
     actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
     FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Restore'))]));
    if(yes!=true)return;
@@ -52,7 +52,7 @@ class _BackupScreenState extends State<BackupScreen>{
  @override
  Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Backup & restore')),
   body:ListView(padding:const EdgeInsets.all(16),children:[
-   const Text('Backups include projects, calculations, estimates and price library. They are plain JSON, not encrypted. Store them privately; company profile preferences are not included.'),
+   const Text('Backups include projects, calculations, estimates, price library and equipment library. They are plain JSON, not encrypted. Store them privately; company profile preferences are not included.'),
    const SizedBox(height:16),
    FilledButton.icon(onPressed:_busy?null:_export,icon:const Icon(Icons.upload_file),label:const Text('Share backup file')),
    const SizedBox(height:12),
