@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'electrical_design_screen.dart';
 import '../models/models.dart';
 import '../utils/calculators.dart';
 import '../utils/load_schedule.dart';
@@ -62,6 +63,7 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen>{
   final r=result;
   final outputs=r==null?<String,dynamic>{}:{'totalLoadKw':r.totalLoadKw,'totalLoadKva':r.totalLoadKva,'currentAmps':r.currentAmps,'phaseRecommendation':r.phaseRecommendation};
   return Scaffold(appBar:AppBar(title:const Text('Electrical Load Calculator')),body:SingleChildScrollView(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ElectricalDesignScreen())),child:const Text('Detailed room, circuit and DB design')),
    DropdownButtonFormField<String>(initialValue:mode,isExpanded:true,decoration:const InputDecoration(labelText:'Load calculation method'),items:[for(final s in ['Known total','Room schedule','Grouped totals','Import project'])DropdownMenuItem(value:s,child:Text(s=='Room schedule'?'Entire building / multiple rooms':s))],onChanged:(v){if(v!=null)setState((){mode=v;selected=[];clear();});}),
    if(mode=='Known total')...[
     DropdownButtonFormField<String>(initialValue:unit,isExpanded:true,items:const [DropdownMenuItem(value:'kW',child:Text('kW')),DropdownMenuItem(value:'kVA',child:Text('kVA'))],onChanged:(v){if(v!=null)setState((){unit=v;fields['total']!.clear();clear();});}),

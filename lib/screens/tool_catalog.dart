@@ -8,6 +8,7 @@ import 'network_services_screen.dart';
 import 'field_calculator_screen.dart';
 import 'building_summary_screen.dart';
 import 'electrical_load_screen.dart';
+import 'electrical_design_screen.dart';
 import 'cable_sizing_screen.dart';
 import 'automatic_cable_screen.dart';
 import 'generator_capacity_screen.dart';
@@ -39,6 +40,7 @@ const categories=<String,IconData>{
 };
 final toolCatalog=<ToolEntry>[
  ToolEntry('Site tools','Building MEP summary','Consolidate saved room calculations',Icons.apartment,(_)=>const BuildingSummaryScreen()),
+ ToolEntry('Electrical','Room-by-room electrical design','Loads, circuits, phase allocation, DBs and feeders',Icons.account_tree,(_)=>const ElectricalDesignScreen()),
  ToolEntry('Electrical','Electrical load','Current and apparent power',Icons.electrical_services,(_)=>const ElectricalLoadScreen()),
  ToolEntry('Electrical','Automatic cable selection','Ampacity, derating and breaker screening',Icons.cable,(_)=>const AutomaticCableScreen()),
  ToolEntry('Electrical','Cable voltage drop','Trial conductor screening',Icons.cable,(_)=>const CableSizingScreen()),

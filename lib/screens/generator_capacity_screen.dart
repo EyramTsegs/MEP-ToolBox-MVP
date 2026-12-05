@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'electrical_design_screen.dart';
 import '../models/models.dart';
 import '../models/equipment_record.dart';
 import '../utils/catalogue_matches.dart';
@@ -54,6 +55,7 @@ class _GeneratorCapacityScreenState extends State<GeneratorCapacityScreen>{
  Widget build(BuildContext context){
   final r=result;
   return Scaffold(appBar:AppBar(title:const Text('Generator capacity')),body:ListView(padding:const EdgeInsets.all(16),children:[
+   OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ElectricalDesignScreen())),child:const Text('Detailed room, circuit and DB design')),
    DropdownButtonFormField<String>(initialValue:mode,isExpanded:true,decoration:const InputDecoration(labelText:'Load calculation method'),items:[for(final s in ['Known total','Room schedule','Import project'])DropdownMenuItem(value:s,child:Text(s))],onChanged:(v){if(v==null)return;setState((){mode=v;selected=[];clear();});}),
    if(mode=='Known total')...[
     DropdownButtonFormField<String>(initialValue:unit,isExpanded:true,items:const [DropdownMenuItem(value:'kW',child:Text('kW')),DropdownMenuItem(value:'kVA',child:Text('kVA'))],onChanged:(v){if(v!=null)setState((){unit=v;controls['load']!.clear();clear();});}),
