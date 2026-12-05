@@ -58,6 +58,6 @@ class _BackupScreenState extends State<BackupScreen>{
    const SizedBox(height:12),
    OutlinedButton.icon(onPressed:_busy?null:_restore,icon:const Icon(Icons.restore),label:const Text('Restore from JSON file')),
    if(_busy)const Padding(padding:EdgeInsets.all(16),child:LinearProgressIndicator()),
-   if(_status.isNotEmpty)Padding(padding:const EdgeInsets.all(12),child:Text(_status)),
+   if(_status.isNotEmpty)Padding(padding:const EdgeInsets.all(16),child:Text(_status)),
   ]));
 }
