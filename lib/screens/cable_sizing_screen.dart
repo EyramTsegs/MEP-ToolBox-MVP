@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../utils/calculators.dart';
 import '../widgets/result_card.dart';
 import '../widgets/engineering_input.dart';
-import '../widgets/space_picker.dart';
 import '../widgets/save_dialog.dart';
 
 class CableSizingScreen extends StatefulWidget {
@@ -14,7 +13,6 @@ class CableSizingScreen extends StatefulWidget {
 
 class _CableSizingScreenState extends State<CableSizingScreen> {
   final _displayUnits=<String,String>{};
-  String _category='Residential', _room='';
   final _ampsCtrl = TextEditingController();
   final _distanceCtrl = TextEditingController();
   String _installationType = 'conduit';
@@ -80,7 +78,6 @@ class _CableSizingScreenState extends State<CableSizingScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SpacePicker(onChanged:(category,room)=>setState((){_category=category;_room=room;_result=null;})),
             CanonicalEngineeringInput(controller:_ampsCtrl,label:'Load',unit:'A',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Load']=v),
             const SizedBox(height: 12),
             CanonicalEngineeringInput(controller:_distanceCtrl,label:'One-way length',unit:'m',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['One-way length']=v),
@@ -135,7 +132,6 @@ class _CableSizingScreenState extends State<CableSizingScreen> {
                   calcType: 'cable',
                   inputData: {
                     'selectedUnits':_displayUnits,
-                    'buildingCategory':_category,'roomType':_room,
                     'areaMm2': _areaCtrl.text, 'dropLimit': _dropCtrl.text, 'voltage': _voltage,
                     'amps': _ampsCtrl.text,
                     'distance': _distanceCtrl.text,

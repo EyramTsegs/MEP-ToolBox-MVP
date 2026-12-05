@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../utils/calculators.dart';
 import '../utils/space_catalog.dart';
-import '../widgets/space_picker.dart';
 import '../widgets/result_card.dart';
 import '../widgets/engineering_input.dart';
 import '../widgets/save_dialog.dart';
@@ -15,7 +14,6 @@ class AcCalculatorScreen extends StatefulWidget {
 
 class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
   final _displayUnits=<String,String>{};
-  String _roomType = '', _category='Residential';
   final _areaCtrl = TextEditingController();
   final _heightCtrl = TextEditingController(text: '2.7');
   final _occupantsCtrl = TextEditingController(text: '1');
@@ -54,7 +52,7 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
 
     setState(() {
       _result = Calculators.acLoad(
-        roomType: _roomType,
+        roomType: 'unspecified', // Room labels belong to the saved project, not this formula.
         areaSqm: area,
         ceilingHeight: height,
         occupants: occupants,
@@ -76,7 +74,7 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SpacePicker(onChanged:(category,room)=>setState((){_category=category;_roomType=room;_result=null;})),
+            const Text('Enter the dimensions and actual loads for one cooled room or zone. Identify the room when saving the calculation.'),
             const SizedBox(height:12),
             CanonicalEngineeringInput(controller:_areaCtrl,label:'Area',unit:'m²',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Area']=v),
             const SizedBox(height: 12),
@@ -134,7 +132,6 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen> {
                   calcType: 'ac',
                   inputData: {
                     'selectedUnits':_displayUnits,
-                    'buildingCategory':_category,'roomType': _roomType,
                     'area': _areaCtrl.text,
                     'height': _heightCtrl.text,
                     'occupants': _occupantsCtrl.text,

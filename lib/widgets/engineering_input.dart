@@ -43,7 +43,9 @@ List<double> engineeringPresets(String label,String unit) {
   if(label=='Cooling capacity') return [9000,12000,18000,24000,30000,36000,48000];
   if(label=='Room height') return [2.4,2.7,3,3.3,3.6];
   if(label=='Storage duration') return [0.5,1,2,3];
-  if(unit=='0–1') return [0.8,0.85,0.9,0.95,1];
+  if(unit=='0–1' && const ['Power factor','Load power factor','Existing PF','Target PF'].contains(label)) return [0.8,0.85,0.9,0.95,1];
+  // Utilisation, maintenance and safety-related correction factors must be
+  // based on the actual design or manufacturer data; no generic PF presets.
   return [];
 }
 

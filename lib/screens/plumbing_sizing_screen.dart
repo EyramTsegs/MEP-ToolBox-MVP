@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../utils/calculators.dart';
 import '../widgets/result_card.dart';
-import '../widgets/space_picker.dart';
 import '../widgets/save_dialog.dart';
 
 class PlumbingSizingScreen extends StatefulWidget {
@@ -12,7 +11,6 @@ class PlumbingSizingScreen extends StatefulWidget {
 }
 
 class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
-  String _category='Residential', _room='';
   String _fixtureType = 'sink';
   final _qtyCtrl = TextEditingController();
   final _flowCtrl=TextEditingController(text:'0.15');
@@ -60,7 +58,6 @@ class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SpacePicker(onChanged:(category,room)=>setState((){_category=category;_room=room;_result=null;})),
             DropdownButtonFormField<String>(
               initialValue: _fixtureType,
               decoration: const InputDecoration(labelText: 'Fixture Type'),
@@ -122,7 +119,6 @@ class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
                   context,
                   calcType: 'plumbing',
                   inputData: {
-                    'buildingCategory':_category,'roomType':_room,
                     'fixtureType': _fixtureType=='custom'?_customCtrl.text.trim():_fixtureType,
                     'flowPerFixtureL/s':_flowCtrl.text,
                     'quantity': _qtyCtrl.text,
