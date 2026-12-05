@@ -21,4 +21,4 @@ const illustrativeLux = <String,double>{
  'Prayer room':150,'Utility room':200,'Outdoor walkway':20,'Driveway':30,'Carport':75,
  'Security lighting':50,'Office':500,'Shop':300,'Warehouse':200,
 };
-String? nominalCoolingHp(int btu) => const {9000:'1',12000:'1.5',18000:'2',24000:'2.5',36000:'4'}[btu];
+String? nominalCoolingHp(int btu) => const {9000:'1',12000:'1.5',18000:'2',24000:'2.5',30000:'3',36000:'4',48000:'5'}[btu];

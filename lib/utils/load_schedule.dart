@@ -28,7 +28,7 @@ class LoadItem{
   if(!v.isFinite)throw ArgumentError('Load out of supported range.');
   return v;
  }
- Map<String,dynamic> toJson()=>{'equipment':kind=='Custom equipment'?name:kind,'quantity':int.parse(quantity),'inputW':double.parse(watts),'simultaneousPercent':double.parse(simultaneous),'backup':backup,'connectedW':connectedW,'demandW':demandW};
+ Map<String,dynamic> toJson(){final connected=connectedW,demand=demandW;return {'equipment':kind=='Custom equipment'?name:kind,'quantity':int.parse(quantity),'inputW':double.parse(watts),'simultaneousPercent':double.parse(simultaneous),'backup':backup,'connectedW':connected,'demandW':demand};}
 }
 class LoadRoom{
  final int id;

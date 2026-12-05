@@ -1,142 +1,86 @@
 import 'package:flutter/material.dart';
-import '../utils/calculators.dart';
+import '../utils/zone_design.dart';
 import '../utils/space_catalog.dart';
 import '../widgets/space_picker.dart';
 import '../widgets/result_card.dart';
 import '../widgets/engineering_input.dart';
 import '../widgets/save_dialog.dart';
 
-class LightingDesignScreen extends StatefulWidget {
-  const LightingDesignScreen({super.key});
-
-  @override
-  State<LightingDesignScreen> createState() => _LightingDesignScreenState();
+class LightingDesignScreen extends StatefulWidget{
+ const LightingDesignScreen({super.key});
+ @override
+ State<LightingDesignScreen> createState()=>_LightingDesignScreenState();
 }
-
-class _LightingDesignScreenState extends State<LightingDesignScreen> {
-  final _displayUnits=<String,String>{};
-  String _roomType = '', _category='Residential';
-  final _areaCtrl = TextEditingController();
-  final _luxCtrl=TextEditingController();
-  Map<String, dynamic>? _result;
-
-  final _lumensCtrl = TextEditingController(text: '3000');
-  final _wattsCtrl = TextEditingController(text: '18');
-  final _ufCtrl = TextEditingController(text: '0.7');
-  final _mfCtrl = TextEditingController(text: '0.8');
-  @override
-  void dispose() {
-    _areaCtrl.dispose();
-    _luxCtrl.dispose();
-    _lumensCtrl.dispose();
-    _wattsCtrl.dispose();
-    _ufCtrl.dispose();
-    _mfCtrl.dispose();
-    super.dispose();
-  }
-
-  void _calculate() {
-    setState(() => _result = null);
-    try {
-      if (true) {
-        final n = double.tryParse(_areaCtrl.text.trim());
-        if (n == null || !n.isFinite || n <= 0) throw ArgumentError('Check numeric inputs.');
-      }
-      if (true) {
-        final n = double.tryParse(_lumensCtrl.text.trim());
-        if (n == null || !n.isFinite || n <= 0) throw ArgumentError('Check numeric inputs.');
-      }
-      if (true) {
-        final n = double.tryParse(_wattsCtrl.text.trim());
-        if (n == null || !n.isFinite || n <= 0) throw ArgumentError('Check numeric inputs.');
-      }
-      if (true) {
-        final n = double.tryParse(_ufCtrl.text.trim());
-        if (n == null || !n.isFinite || n <= 0) throw ArgumentError('Check numeric inputs.');
-      }
-      if (true) {
-        final n = double.tryParse(_mfCtrl.text.trim());
-        if (n == null || !n.isFinite || n <= 0) throw ArgumentError('Check numeric inputs.');
-      }
-    final area = double.tryParse(_areaCtrl.text) ?? 0;
-    setState(() {
-      _result = Calculators.lightingDesign(
-        roomType: _roomType,
-        areaSqm: area,
-        luxLevel: double.tryParse(_luxCtrl.text) ?? double.nan,
-        lumensPerFitting: double.parse(_lumensCtrl.text),
-        wattsPerFitting: double.parse(_wattsCtrl.text),
-        utilisationFactor: double.parse(_ufCtrl.text),
-        maintenanceFactor: double.parse(_mfCtrl.text),
-      );
-    });
-    } on ArgumentError catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message.toString())));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Lighting Design Tool')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SpacePicker(onChanged:(category,room)=>setState((){_category=category;_roomType=room;_luxCtrl.text=illustrativeLux[room]?.toString()??'';_result=null;})),
-            const SizedBox(height:12),
-            CanonicalEngineeringInput(controller:_areaCtrl,label:'Area',unit:'m²',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Area']=v),
-            const SizedBox(height: 12),
-            TextField(controller:_luxCtrl,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Target illuminance (lux)'),onChanged:(_)=>setState(()=>_result=null)),
-            const Text('Room suggestions are illustrative, not Ghanaian code minima. Verify the task plane, applicable guidance and outdoor uniformity.'),
-            CanonicalEngineeringInput(controller:_lumensCtrl,label:'Lumens per fitting',unit:'lm',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Lumens per fitting']=v),
-            const SizedBox(height: 12),
-            CanonicalEngineeringInput(controller:_wattsCtrl,label:'Watts per fitting',unit:'W',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Watts per fitting']=v),
-            const SizedBox(height: 12),
-            CanonicalEngineeringInput(controller:_ufCtrl,label:'Utilisation factor',unit:'0–1',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Utilisation factor']=v),
-            const SizedBox(height: 12),
-            CanonicalEngineeringInput(controller:_mfCtrl,label:'Maintenance factor',unit:'0–1',onChanged:()=>setState(()=>_result=null),onUnit:(v)=>_displayUnits['Maintenance factor']=v),
-            const SizedBox(height: 12),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
-              onPressed: _calculate,
-              icon: const Icon(Icons.calculate),
-              label: const Text('Calculate'),
-            ),
-            if (_result != null) ...[
-              const SizedBox(height: 20),
-              ResultCard(
-                title: 'Lighting Design Result',
-                rows: [
-                  ResultRow('Fittings Required', '${_result!['fittingsRequired']}'),
-                  ResultRow('Estimated Wattage', '${_result!['estimatedWattage']} W'),
-                  ResultRow('Approx. Spacing',
-                      '${(_result!['spacingMeters'] as double).toStringAsFixed(1)} m'),
-                ],
-                note: 'Lumen method: lux × area / (lumens × utilisation × maintenance). Verify actual photometric layout.',
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () => showSaveCalculationDialog(
-                  context,
-                  calcType: 'lighting',
-                  inputData: {
-                    'selectedUnits':_displayUnits,
-                    'lumens': _lumensCtrl.text, 'watts': _wattsCtrl.text, 'uf': _ufCtrl.text, 'mf': _mfCtrl.text,
-                    'buildingCategory':_category,'roomType': _roomType,
-                    'area': _areaCtrl.text,
-                    'lux': double.parse(_luxCtrl.text),
-                  },
-                  outputData: _result!,
-                ),
-                icon: const Icon(Icons.save_outlined),
-                label: const Text('Save to Project'),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+class _LightingZone{
+ final int id;
+ String room='',category='Residential';
+ bool dimensions=false;
+ final fields={for(final e in {'name':'','area':'','length':'','width':'','lux':'','lumens':'3000','watts':'18','uf':'0.7','mf':'0.8'}.entries)e.key:TextEditingController(text:e.value)};
+ _LightingZone(this.id);
+ double n(String k)=>double.tryParse(fields[k]!.text.trim())??double.nan;
+ String get name=>fields['name']!.text.trim().isNotEmpty?fields['name']!.text.trim():room;
+ Map<String,dynamic> calculate(){
+  final length=dimensions?n('length'):null,width=dimensions?n('width'):null;
+  final area=dimensions?length!*width!:n('area');
+  return {'room':name,'buildingCategory':category,'roomType':room,'targetLux':n('lux'),'lumensPerFitting':n('lumens'),'wattsPerFitting':n('watts'),'utilisationFactor':n('uf'),'maintenanceFactor':n('mf'),...lightingZone(area:area,lux:n('lux'),lumens:n('lumens'),watts:n('watts'),uf:n('uf'),mf:n('mf'),length:length,width:width)};
+ }
+ void dispose(){for(final c in fields.values){c.dispose();}}
+}
+class _LightingDesignScreenState extends State<LightingDesignScreen>{
+ final zones=[_LightingZone(1)],retired=<_LightingZone>[];
+ int nextId=2;
+ List<Map<String,dynamic>>? results;
+ String? error;
+ @override
+ void dispose(){for(final z in [...zones,...retired]){z.dispose();}super.dispose();}
+ void clear(){results=null;error=null;}
+ Widget field(_LightingZone z,String key,String label,String unit)=>CanonicalEngineeringInput(key:ValueKey('${z.id}:$key'),controller:z.fields[key]!,label:label,unit:unit,onChanged:()=>setState(clear));
+ void calculate(){
+  setState(clear);
+  try{
+   final out=<Map<String,dynamic>>[];
+   for(final z in zones){
+    if(zones.length>1&&z.name.isEmpty)throw ArgumentError('Name every room in a multi-room calculation.');
+    out.add(z.calculate());
+   }
+   FocusScope.of(context).unfocus();
+   setState(()=>results=out);
+  }on ArgumentError catch(e){setState(()=>error=e.message.toString());}
+ }
+ String fmt(dynamic n)=>(n as num).toStringAsFixed(2);
+ @override
+ Widget build(BuildContext context){
+  final r=results;
+  final count=r?.fold<int>(0,(s,z)=>s+(z['fittingsRequired'] as int))??0;
+  final watts=r?.fold<double>(0,(s,z)=>s+(z['estimatedWattage'] as num).toDouble())??0;
+  return Scaffold(appBar:AppBar(title:const Text('Lighting Design Tool')),body:SingleChildScrollView(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   const Text('Design one or more rooms independently. Room type selects an editable planning illuminance, not a certified code minimum.'),
+   for(final z in zones)Card(key:ValueKey(z.id),child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    Text('Lighting zone ${zones.indexOf(z)+1}',style:Theme.of(context).textTheme.titleMedium),
+    SpacePicker(onChanged:(category,room)=>setState((){z.category=category;z.room=room;z.fields['lux']!.text=illustrativeLux[room]?.toString()??'';clear();})),
+    TextField(controller:z.fields['name'],decoration:const InputDecoration(labelText:'Room name / number (optional)'),onChanged:(_)=>setState(clear)),
+    SwitchListTile(value:z.dimensions,title:const Text('Enter length and width for approximate grid'),onChanged:(v)=>setState((){z.dimensions=v;clear();})),
+    if(z.dimensions)...[field(z,'length','Room length','m'),field(z,'width','Room width','m')]else field(z,'area','Floor area','m²'),
+    TextField(controller:z.fields['lux'],keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Target maintained illuminance (lux)'),onChanged:(_)=>setState(clear)),
+    field(z,'lumens','Lumens per fitting','lm'),field(z,'watts','Watts per fitting','W'),
+    field(z,'uf','Utilisation factor','0–1'),field(z,'mf','Maintenance factor','0–1'),
+    const Text('Use actual luminaire photometry and maintenance assumptions; defaults are planning estimates.'),
+    if(zones.length>1)TextButton(onPressed:()=>setState((){zones.remove(z);retired.add(z);clear();}),child:const Text('Remove lighting zone')),
+   ]))),
+   OutlinedButton(onPressed:()=>setState((){zones.add(_LightingZone(nextId++));clear();}),child:const Text('Add lighting room / zone')),
+   FilledButton(onPressed:calculate,child:const Text('Calculate')),
+   if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
+   if(r!=null)...[
+    for(final z in r)ResultCard(title:z['room'].toString().isEmpty?'Lighting result':z['room'].toString(),rows:[
+     ResultRow('Fittings','${z['fittingsRequired']}'),ResultRow('Connected wattage','${fmt(z['estimatedWattage'])} W'),ResultRow('Estimated maintained illuminance','${fmt(z['achievedLux'])} lux'),
+     if(z.containsKey('rows'))...[
+      ResultRow('Approximate grid','${z['rows']} × ${z['columns']}'),
+      ResultRow('Grid spacing','${fmt(z['lengthSpacingM'])} × ${fmt(z['widthSpacingM'])} m'),
+     ]else ResultRow('Indicative spacing','${fmt(z['spacingMeters'])} m'),
+    ],note:'Average lumen method only; check uniformity, glare, task plane, actual photometry and emergency lighting separately.'),
+    ResultCard(title:'Lighting schedule total',rows:[ResultRow('Total fittings','$count'),ResultRow('Total electrical input','${fmt(watts)} W')]),
+    OutlinedButton(onPressed:()=>showSaveCalculationDialog(context,calcType:'lighting',inputData:{'roomType':zones.length==1?zones.first.room:'','buildingCategory':zones.length==1?zones.first.category:'','zones':[for(final z in zones){'name':z.name,'dimensions':z.dimensions,for(final e in z.fields.entries)e.key:e.value.text}]},outputData:{'zones':r,'fittingsRequired':count,'estimatedWattage':watts,if(r.length==1)...r.first}),child:const Text('Save lighting schedule to project')),
+   ],
+  ])));
+ }
 }
