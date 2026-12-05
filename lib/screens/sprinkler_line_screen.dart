@@ -23,7 +23,7 @@ class _SprinklerLineScreenState extends State<SprinklerLineScreen>{
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Sprinkler line hydraulics')),body:ListView(padding:const EdgeInsets.all(16),children:[
   const Text('Hydraulics for a single serial branch of simultaneously operating sprinklers. Enter heads in order from supply to remote end. Use approved minimum head flows, pressures, actual pipe bores and listed sprinkler K factors. Not a looped network or hazard classification tool.'),
   field(settings,'standard','Approved design basis / standard and edition',numeric:false),field(settings,'additional','Additional flow at supply (L/min)'),field(settings,'duration','Required duration (min)'),field(settings,'usable','Usable tank volume (%)'),field(settings,'velocity','Permitted pipe velocity (m/s)'),
-  for(var i=0;i<heads.length;i++)Card(key:ObjectKey(heads[i]),child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+  for(var i=0;i<heads.length;i++)Card(key:ObjectKey(heads[i]),child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[
    Text('Head ${i+1}'),field(heads[i],'name','Head label',numeric:false),field(heads[i],'k','Listed K (L/min / √bar)'),field(heads[i],'flow','Required discharge (L/min)'),field(heads[i],'pressure','Minimum pressure (bar)'),field(heads[i],'length','Length from preceding node (m)'),field(heads[i],'bore','Actual internal bore (mm)'),field(heads[i],'rise','Rise from preceding node (m)'),field(heads[i],'roughness','Absolute roughness (mm)'),field(heads[i],'fittings','Sum of fitting K'),
    if(i==heads.length-1)TextButton(onPressed:()=>setState((){heads.removeLast();clear();}),child:const Text('Remove last head')),
   ]))),
