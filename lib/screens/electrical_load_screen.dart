@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../utils/calculators.dart';
+import 'automatic_cable_screen.dart';
 import '../widgets/result_card.dart';
 import '../widgets/engineering_input.dart';
 import '../widgets/save_dialog.dart';
@@ -133,11 +134,13 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen> {
                   ResultRow('Apparent Power', '${_result!.totalLoadKva.toStringAsFixed(2)} kVA'),
                   ResultRow('Current', '${_result!.currentAmps.toStringAsFixed(1)} A'),
                   ResultRow('Design current', '${_result!.breakerSizeAmps.toStringAsFixed(0)} A'),
-                  ResultRow('Cable selection', _result!.cableSize),
+                  ResultRow('Cable selection', 'Select using actual circuit conditions'),
                 ],
                 note: _result!.phaseRecommendation,
               ),
               const SizedBox(height: 12),
+              OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AutomaticCableScreen(initialCurrent:_result!.currentAmps,initialVoltage:_voltage,initialPf:double.parse(_pfCtrl.text)))),child:const Text('Select cable and breaker')),
+              const SizedBox(height:12),
               OutlinedButton.icon(
                 onPressed: () => showSaveCalculationDialog(
                   context,

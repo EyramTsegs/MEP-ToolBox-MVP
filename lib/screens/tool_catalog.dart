@@ -5,6 +5,8 @@ import 'field_calculator_screen.dart';
 import 'building_summary_screen.dart';
 import 'electrical_load_screen.dart';
 import 'cable_sizing_screen.dart';
+import 'automatic_cable_screen.dart';
+import 'generator_capacity_screen.dart';
 import 'ac_calculator_screen.dart';
 import 'lighting_design_screen.dart';
 import 'plumbing_sizing_screen.dart';
@@ -29,6 +31,7 @@ const categories=<String,IconData>{
 final toolCatalog=<ToolEntry>[
  ToolEntry('Site tools','Building MEP summary','Consolidate saved room calculations',Icons.apartment,(_)=>const BuildingSummaryScreen()),
  ToolEntry('Electrical','Electrical load','Current and apparent power',Icons.electrical_services,(_)=>const ElectricalLoadScreen()),
+ ToolEntry('Electrical','Automatic cable selection','Ampacity, derating and breaker screening',Icons.cable,(_)=>const AutomaticCableScreen()),
  ToolEntry('Electrical','Cable voltage drop','Trial conductor screening',Icons.cable,(_)=>const CableSizingScreen()),
  ToolEntry('Mechanical','Air conditioning','Preliminary cooling capacity',Icons.ac_unit,(_)=>const AcCalculatorScreen()),
  ToolEntry('Lighting','Indoor lighting','Lumen method',Icons.lightbulb_outline,(_)=>const LightingDesignScreen()),
@@ -75,11 +78,7 @@ final toolCatalog=<ToolEntry>[
  const [FieldOutput('kw','Cooling capacity','kW'),FieldOutput('tons','Refrigeration tons','TR')],
  (v)=>FieldCalculators.cooling(v['b']!)))),
 
- ToolEntry('Electrical','Generator capacity','Steady-state kW and kVA screening',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
- 'Generator capacity','kVA = kW / PF; rating = load / permitted loading','Enter verified maximum continuous loading. No starting surge, transient, altitude, temperature or duty rating assessment.',
- const [FieldInput('kw','Design running load','kW'),FieldInput('pf','Load power factor','0–1','0.8'),FieldInput('u','Permitted loading','%','80')],
- const [FieldOutput('load','Load','kVA'),FieldOutput('kwRating','Minimum steady-state rating','kW'),FieldOutput('kvaRating','Minimum steady-state rating','kVA')],
- (v)=>AdvancedCalculators.capacity(v['kw']!,v['pf']!,v['u']!)))),
+ ToolEntry('Electrical','Generator capacity','Known load, room schedule or project loads',Icons.calculate,(_)=>const GeneratorCapacityScreen()),
  ToolEntry('Electrical','Transformer capacity','Apparent-power capacity screening',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
  'Transformer capacity','kVA = kW / PF / permitted loading','Does not select a transformer. Verify harmonics, inrush, diversity, impedance, cooling and supply requirements.',
  const [FieldInput('kw','Design load','kW'),FieldInput('pf','Power factor','0–1','0.9'),FieldInput('u','Permitted loading','%','80')],
