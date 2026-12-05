@@ -2,7 +2,7 @@ import 'dart:convert';
 
 /// Offline reference data supplied by the engineer, never an approval claim.
 class EquipmentRecord {
- static const kinds=['Water pump','Fire pump','Generator','Air conditioner','Transformer','UPS','Fan','Luminaire','Cable','Pipe','Other'];
+ static const kinds=['Water pump','Fire pump','Generator','Air conditioner','Transformer','UPS','Fan','Luminaire','Circuit breaker','Cable','Pipe','Other'];
  final String id,kind,manufacturer,model,source,revision,conditions;
  final Map<String,String> data;
  EquipmentRecord({required this.id,required this.kind,required this.manufacturer,required this.model,required this.source,required this.revision,required this.conditions,required Map<String,String> data}):data=Map.unmodifiable(data){
