@@ -30,7 +30,7 @@ class _WaterNetworkScreenState extends State<WaterNetworkScreen>{
   const Text('Branched network with fixed simultaneous local demands. Enter the parent segment number (0 = supply); each parent must appear before its children. Enter local demand only, not the downstream total. No loops, pressure-dependent demands or automatic diversity.'),
   DropdownButtonFormField<String>(initialValue:series,items:['PP-R SDR6','PE100 SDR11'].map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:(v)=>setState((){series=v!;clear();}),decoration:const InputDecoration(labelText:'Pipe series')),
   field(settings,'inlet','Dynamic supply pressure (kPa)'),field(settings,'velocity','Maximum velocity (m/s)'),field(settings,'roughness','Absolute roughness (mm)'),field(settings,'peak','Maximum pressure anywhere incl. surge (kPa)'),field(settings,'rating','Allowable pipe pressure at temperature (kPa)'),
-  for(var i=0;i<rows.length;i++)Card(key:ObjectKey(rows[i]),child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+  for(var i=0;i<rows.length;i++)Card(key:ObjectKey(rows[i]),child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[
    Text('Segment ${i+1}'),field(rows[i],'name','Segment name',numeric:false),field(rows[i],'parent','Parent segment (0 = supply)'),field(rows[i],'flow','Local simultaneous demand (L/s)'),field(rows[i],'length','Length (m)'),field(rows[i],'rise','Elevation rise (m; negative if falling)'),field(rows[i],'k','Sum of fitting K'),field(rows[i],'pressure','Minimum node residual (kPa)'),
    if(i==rows.length-1&&i>0)TextButton(onPressed:()=>setState((){rows.removeLast();clear();}),child:const Text('Remove last segment')),
   ]))),
