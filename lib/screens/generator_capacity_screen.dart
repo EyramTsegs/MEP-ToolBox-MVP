@@ -52,13 +52,13 @@ class _GeneratorCapacityScreenState extends State<GeneratorCapacityScreen>{
   return Scaffold(appBar:AppBar(title:const Text('Generator capacity')),body:ListView(padding:const EdgeInsets.all(16),children:[
    DropdownButtonFormField<String>(initialValue:mode,isExpanded:true,decoration:const InputDecoration(labelText:'Load calculation method'),items:[for(final s in ['Known total','Room schedule','Import project'])DropdownMenuItem(value:s,child:Text(s))],onChanged:(v){if(v==null)return;setState((){mode=v;selected=[];clear();});}),
    if(mode=='Known total')...[
-    DropdownButtonFormField<String>(initialValue:unit,items:const [DropdownMenuItem(value:'kW',child:Text('kW')),DropdownMenuItem(value:'kVA',child:Text('kVA'))],onChanged:(v){if(v!=null)setState((){unit=v;controls['load']!.clear();clear();});}),
+    DropdownButtonFormField<String>(initialValue:unit,isExpanded:true,items:const [DropdownMenuItem(value:'kW',child:Text('kW')),DropdownMenuItem(value:'kVA',child:Text('kVA'))],onChanged:(v){if(v!=null)setState((){unit=v;controls['load']!.clear();clear();});}),
     number('load','Total simultaneous running load ($unit)'),
    ],
    if(mode=='Room schedule')LoadScheduleEditor(rooms:rooms,backupOnly:true,onChanged:(v)=>setState((){rooms=v;clear();})),
    if(mode=='Import project')ProjectLoadPicker(onChanged:(v)=>setState((){selected=v;clear();})),
    const SizedBox(height:10),
-   DropdownButtonFormField<int>(initialValue:voltage,decoration:const InputDecoration(labelText:'Generator supply'),items:const [DropdownMenuItem(value:230,child:Text('230 V single phase')),DropdownMenuItem(value:400,child:Text('400 V balanced three phase'))],onChanged:(v){if(v!=null)setState((){voltage=v;clear();});}),
+   DropdownButtonFormField<int>(initialValue:voltage,isExpanded:true,decoration:const InputDecoration(labelText:'Generator supply'),items:const [DropdownMenuItem(value:230,child:Text('230 V single phase',overflow:TextOverflow.ellipsis)),DropdownMenuItem(value:400,child:Text('400 V balanced three phase',overflow:TextOverflow.ellipsis))],onChanged:(v){if(v!=null)setState((){voltage=v;clear();});}),
    number('pf','Combined load power factor'),number('ratedPf','Generator rated power factor'),
    number('loading','Permitted continuous loading (%)'),number('reserve','Future load allowance (%)'),
    number('site','Manufacturer combined site derating factor (0–1)'),

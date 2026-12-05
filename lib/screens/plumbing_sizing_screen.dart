@@ -58,7 +58,7 @@ class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
   SwitchListTile(title:const Text('Enter known design flow instead'),value:known,onChanged:(v)=>setState((){known=v;clear();})),
   if(known)field('flow','Design flow (L/s)')else ...[
    for(final f in fixtures)Card(key:ValueKey(f.id),child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
-    DropdownButtonFormField<String>(initialValue:f.type,decoration:const InputDecoration(labelText:'Fixture type'),items:['Basin','WC cistern','Shower','Sink','Bath','Bidet','Urinal','Washing machine','Dishwasher','Utility sink','Hose bib','Custom'].map((x)=>DropdownMenuItem(value:x,child:Text(x))).toList(),onChanged:(v)=>setState((){f.type=v!;clear();})),
+    DropdownButtonFormField<String>(initialValue:f.type,isExpanded:true,decoration:const InputDecoration(labelText:'Fixture type'),items:['Basin','WC cistern','Shower','Sink','Bath','Bidet','Urinal','Washing machine','Dishwasher','Utility sink','Hose bib','Custom'].map((x)=>DropdownMenuItem(value:x,child:Text(x,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setState((){f.type=v!;clear();})),
     if(f.type=='Custom')TextFormField(initialValue:f.name,decoration:const InputDecoration(labelText:'Fixture name'),onChanged:(v)=>setState((){f.name=v;clear();})),
     TextFormField(initialValue:f.count,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Quantity'),onChanged:(v)=>setState((){f.count=v;clear();})),
     TextFormField(initialValue:f.flow,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Rated flow per fixture (L/s)'),onChanged:(v)=>setState((){f.flow=v;clear();})),
@@ -67,7 +67,7 @@ class _PlumbingSizingScreenState extends State<PlumbingSizingScreen> {
    ]))),
    OutlinedButton(onPressed:()=>setState((){fixtures.add(_Fixture(next++));clear();}),child:const Text('Add fixture group')),
   ],
-  DropdownButtonFormField<String>(initialValue:series,decoration:const InputDecoration(labelText:'Pipe dimensional series'),items:['PP-R SDR6','PE100 SDR11','Custom catalogue size'].map((x)=>DropdownMenuItem(value:x,child:Text(x))).toList(),onChanged:(v)=>setState((){series=v!;clear();})),
+  DropdownButtonFormField<String>(initialValue:series,isExpanded:true,decoration:const InputDecoration(labelText:'Pipe dimensional series'),items:['PP-R SDR6','PE100 SDR11','Custom catalogue size'].map((x)=>DropdownMenuItem(value:x,child:Text(x,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setState((){series=v!;clear();})),
   if(series=='Custom catalogue size')...[field('od','Manufacturer outside diameter (mm)'),field('bore','Manufacturer internal bore (mm)')],
   if(series!='Custom catalogue size')Text(series=='PP-R SDR6'?'Nominal dimensions: MPI PP-R SDR6 catalogue (mpi.ae).':'Nominal dimensions: TT Plast PE100 SDR11 catalogue (ttplast.com). Confirm local stock and tolerances.'),
   field('length','Actual route length (m)'),field('pressure','Available dynamic inlet pressure (kPa)'),field('residual','Required outlet residual pressure (kPa)'),field('rise','Elevation rise (m)'),

@@ -64,7 +64,7 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen>{
   return Scaffold(appBar:AppBar(title:const Text('Electrical Load Calculator')),body:SingleChildScrollView(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
    DropdownButtonFormField<String>(initialValue:mode,isExpanded:true,decoration:const InputDecoration(labelText:'Load calculation method'),items:[for(final s in ['Known total','Room schedule','Grouped totals','Import project'])DropdownMenuItem(value:s,child:Text(s))],onChanged:(v){if(v!=null)setState((){mode=v;selected=[];clear();});}),
    if(mode=='Known total')...[
-    DropdownButtonFormField<String>(initialValue:unit,items:const [DropdownMenuItem(value:'kW',child:Text('kW')),DropdownMenuItem(value:'kVA',child:Text('kVA'))],onChanged:(v){if(v!=null)setState((){unit=v;fields['total']!.clear();clear();});}),
+    DropdownButtonFormField<String>(initialValue:unit,isExpanded:true,items:const [DropdownMenuItem(value:'kW',child:Text('kW')),DropdownMenuItem(value:'kVA',child:Text('kVA'))],onChanged:(v){if(v!=null)setState((){unit=v;fields['total']!.clear();clear();});}),
     field('total','Known simultaneous demand',unit),
    ],
    if(mode=='Room schedule')LoadScheduleEditor(rooms:rooms,onChanged:(v)=>setState((){rooms=v;clear();})),
@@ -74,7 +74,7 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen>{
     const Text('Socket wattage is an editable allowance, not a code demand factor.'),
     field('ac','AC electrical input','kW'),field('heater','Water heater electrical input','kW'),field('other','Other electrical loads','kW'),
    ],
-   DropdownButtonFormField<int>(initialValue:voltage,decoration:const InputDecoration(labelText:'Supply'),items:const [DropdownMenuItem(value:230,child:Text('230 V single phase')),DropdownMenuItem(value:400,child:Text('400 V balanced three phase'))],onChanged:(v){if(v!=null)setState((){voltage=v;clear();});}),
+   DropdownButtonFormField<int>(initialValue:voltage,isExpanded:true,decoration:const InputDecoration(labelText:'Supply'),items:const [DropdownMenuItem(value:230,child:Text('230 V single phase',overflow:TextOverflow.ellipsis)),DropdownMenuItem(value:400,child:Text('400 V balanced three phase',overflow:TextOverflow.ellipsis))],onChanged:(v){if(v!=null)setState((){voltage=v;clear();});}),
    field('pf','Power factor','0–1'),
    ElevatedButton.icon(onPressed:calculate,icon:const Icon(Icons.calculate),label:const Text('Calculate')),
    if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
