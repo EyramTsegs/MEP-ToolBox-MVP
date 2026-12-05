@@ -16,10 +16,10 @@ class ElectricalLoadScreen extends StatefulWidget{
  State<ElectricalLoadScreen> createState()=>_ElectricalLoadScreenState();
 }
 class _ElectricalLoadScreenState extends State<ElectricalLoadScreen>{
- String mode='Known total',unit='kW';
+ String mode='Room schedule',unit='kW';
  int voltage=230;
  final fields={for(final e in {'total':'','pf':'0.9','lights':'0','sockets':'0','socketW':'200','ac':'0','heater':'0','other':'0'}.entries)e.key:TextEditingController(text:e.value)};
- List<LoadRoom> rooms=[];
+ List<LoadRoom> rooms=[const LoadRoom(1)];
  List<CalculationRecord> selected=[];
  ElectricalLoadResult? result;
  Map<String,dynamic> inputs={};
@@ -62,12 +62,12 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen>{
   final r=result;
   final outputs=r==null?<String,dynamic>{}:{'totalLoadKw':r.totalLoadKw,'totalLoadKva':r.totalLoadKva,'currentAmps':r.currentAmps,'phaseRecommendation':r.phaseRecommendation};
   return Scaffold(appBar:AppBar(title:const Text('Electrical Load Calculator')),body:SingleChildScrollView(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-   DropdownButtonFormField<String>(initialValue:mode,isExpanded:true,decoration:const InputDecoration(labelText:'Load calculation method'),items:[for(final s in ['Known total','Room schedule','Grouped totals','Import project'])DropdownMenuItem(value:s,child:Text(s))],onChanged:(v){if(v!=null)setState((){mode=v;selected=[];clear();});}),
+   DropdownButtonFormField<String>(initialValue:mode,isExpanded:true,decoration:const InputDecoration(labelText:'Load calculation method'),items:[for(final s in ['Known total','Room schedule','Grouped totals','Import project'])DropdownMenuItem(value:s,child:Text(s=='Room schedule'?'Entire building / multiple rooms':s))],onChanged:(v){if(v!=null)setState((){mode=v;selected=[];clear();});}),
    if(mode=='Known total')...[
     DropdownButtonFormField<String>(initialValue:unit,isExpanded:true,items:const [DropdownMenuItem(value:'kW',child:Text('kW')),DropdownMenuItem(value:'kVA',child:Text('kVA'))],onChanged:(v){if(v!=null)setState((){unit=v;fields['total']!.clear();clear();});}),
     field('total','Known simultaneous demand',unit),
    ],
-   if(mode=='Room schedule')LoadScheduleEditor(rooms:rooms,onChanged:(v)=>setState((){rooms=v;clear();})),
+   if(mode=='Room schedule')...[const Text('Add every room and its appliances to calculate the entire building load.'),LoadScheduleEditor(rooms:rooms,onChanged:(v)=>setState((){rooms=v;clear();})),],
    if(mode=='Import project')ProjectLoadPicker(onChanged:(v)=>setState((){selected=v;clear();})),
    if(mode=='Grouped totals')...[
     field('lights','Lighting load','W'),field('sockets','Socket outlet count','No.'),field('socketW','Design watts per socket outlet','W'),
@@ -79,7 +79,7 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen>{
    ElevatedButton.icon(onPressed:calculate,icon:const Icon(Icons.calculate),label:const Text('Calculate')),
    if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
    if(r!=null)...[
-    ResultCard(title:'Load Summary',rows:[ResultRow('Total simultaneous load','${r.totalLoadKw.toStringAsFixed(3)} kW'),ResultRow('Apparent power','${r.totalLoadKva.toStringAsFixed(3)} kVA'),ResultRow('Design current','${r.currentAmps.toStringAsFixed(2)} A')],note:'Use actual combined power factor and balanced phase loading. Continue with feeder/circuit conditions or save the load alone.'),
+    ResultCard(title:'Load Summary',rows:[if(inputs['connectedKw'] is num)ResultRow('Total connected load','${(inputs['connectedKw'] as num).toStringAsFixed(3)} kW'),ResultRow('Total simultaneous load','${r.totalLoadKw.toStringAsFixed(3)} kW'),ResultRow('Apparent power','${r.totalLoadKva.toStringAsFixed(3)} kVA'),ResultRow('Design current','${r.currentAmps.toStringAsFixed(2)} A')],note:'Use actual combined power factor and balanced phase loading. Continue with feeder/circuit conditions or save the load alone.'),
     AutomaticCableForm(key:ValueKey(r),embedded:true,initialCurrent:r.currentAmps,initialVoltage:voltage,initialPf:read('pf'),loadInputs:inputs,loadOutputs:outputs),
     OutlinedButton(onPressed:()=>showSaveCalculationDialog(context,calcType:'electrical',inputData:inputs,outputData:{...outputs,'selectionStatus':'Load only; cable selection not completed'}),child:const Text('Save load only for generator or feeder design')),
    ],
