@@ -1,6 +1,6 @@
 # Engineering acceptance and release gate
 
-Status: **OPEN — do not dispatch an APK build**. Passing Flutter analysis and tests is not engineering acceptance.
+Status: **Engineering acceptance OPEN.** Passing Flutter analysis and tests is not engineering acceptance. The owner explicitly authorized opening the gate for a preliminary debug APK on 2026-12-05. The device-test build does not assert Ghana code compliance or production readiness.
 
 ## Requirements and implementation scope
 
@@ -44,4 +44,4 @@ Every embedded engineering reference requires identifiable source, revision, uni
 1. All open requirements above either implemented and verified, or explicitly narrowed by the product owner; full scope is currently not satisfied.
 2. Current branch CI analyzer and all tests passed; independently benchmark critical sizing cases and complete physical Android QA when an authorized test build is available.
 3. Obtain applicable GSA standards and permission to use necessary data; confirm GNFS-approved fire design criteria and manufacturer data.
-4. Preserve existing project data, security, debug signing and test checks. Only after engineering source review is complete, dispatch the workflow with engineering_review_complete=true; do not use a push-triggered CI run as APK verification.
+4. Preserve existing project data, security, debug signing and test checks. Only after engineering source review is complete, use engineering_review_complete=true. An explicitly authorized preliminary device-test build may instead use debug_test_authorized=true or a specifically authorized push commit with the [authorized-debug-test-apk] marker. Ordinary pushes remain source-validation only; both build paths must pass analyzer and tests before compiling. Verify the actual APK artifact and use preliminary outputs for testing, not installation design approval.

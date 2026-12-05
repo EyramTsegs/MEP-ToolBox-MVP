@@ -4,6 +4,11 @@ on:
     branches: ['development/v1.0']
   workflow_dispatch:
     inputs:
+      debug_test_authorized:
+        description: 'Explicitly authorized preliminary debug APK for device testing only'
+        required: false
+        type: boolean
+        default: false
       engineering_review_complete:
         description: 'All engineering requirements and reference data reviewed and committed'
         required: true
@@ -35,12 +40,12 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - name: Build Android debug beta
-        if: success() && github.event_name == 'workflow_dispatch' && inputs.engineering_review_complete == true
+        if: success() && ((github.event_name == 'workflow_dispatch' && (inputs.debug_test_authorized == true || inputs.engineering_review_complete == true)) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[authorized-debug-test-apk]')))
         run: |
           flutter build apk --debug
           cp build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/MEP-ToolBox-beta.apk
       - uses: actions/upload-artifact@v6
-        if: success() && github.event_name == 'workflow_dispatch' && inputs.engineering_review_complete == true
+        if: success() && ((github.event_name == 'workflow_dispatch' && (inputs.debug_test_authorized == true || inputs.engineering_review_complete == true)) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[authorized-debug-test-apk]')))
         with:
           name: MEP-ToolBox-beta
           path: build/app/outputs/flutter-apk/MEP-ToolBox-beta.apk
