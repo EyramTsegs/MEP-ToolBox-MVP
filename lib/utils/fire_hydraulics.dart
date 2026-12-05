@@ -35,7 +35,7 @@ Map<String,dynamic> sprinklerLine({required List<SprinklerNode> heads,required d
  for(var i=0;i<40&&(trial==null||trial['pass']!=true);i++){hi*=2;if(hi>1000)throw ArgumentError('No supported pressure solution; review elevation, heads and route.');trial=evaluate(hi);}
  if(trial==null||trial['pass']!=true)throw ArgumentError('No supported pressure solution.');
  for(var i=0;i<55;i++){final mid=(lo+hi)/2;final r=evaluate(mid);if(r!=null&&r['pass']==true){hi=mid;trial=r;}else{lo=mid;}}
- final result=trial;
+ final result=trial??(throw ArgumentError('No supported pressure solution.'));
  final rows=result['heads'] as List;
  if(rows.any((r)=>(r['velocityMps'] as num)>maxVelocity))throw ArgumentError('A segment exceeds the entered velocity limit at the calculated sprinkler flow. Increase its bore and recalculate.');
  final total=(result['sprinklerFlowLpm'] as double)+additionalLpm;
