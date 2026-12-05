@@ -14,6 +14,7 @@ import 'ac_calculator_screen.dart';
 import 'lighting_design_screen.dart';
 import 'plumbing_sizing_screen.dart';
 import 'water_network_screen.dart';
+import 'sprinkler_line_screen.dart';
 import 'boq_generator_screen.dart';
 
 class ToolEntry {
@@ -170,6 +171,7 @@ final toolCatalog=<ToolEntry>[
  const [FieldInput('c','Delivered cooling','kW'),FieldInput('p','Operating COP',''),FieldInput('h','Hours/day','h','8'),FieldInput('d','Days','days','30'),FieldInput('r','Energy tariff','GH₵/kWh')],
  const [FieldOutput('input','Estimated input','kW'),FieldOutput('energy','Period energy','kWh'),FieldOutput('cost','Estimated energy cost','GH₵')],
  (v)=>AdvancedCalculators.acEnergy(v['c']!,v['p']!,v['h']!,v['d']!,v['r']!)))),
+ ToolEntry('Fire protection','Sprinkler line hydraulics','Pressure-dependent branch discharge',Icons.water_drop,(_)=>const SprinklerLineScreen()),
  ToolEntry('Fire protection','Fire water demand','Entered design density and area',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
  'Fire water demand','Flow = density × area + additional flow','Only aggregates externally verified design requirements. Does not establish hazard classification, design density, sprinkler layout or code demand.',
  const [FieldInput('d','Verified design density','L/min/m²'),FieldInput('a','Verified design area','m²'),FieldInput('q','Additional simultaneous flow','L/min','0')],
