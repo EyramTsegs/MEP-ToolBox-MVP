@@ -17,7 +17,7 @@ class LightingDesignScreen extends StatefulWidget{
 class _LightingZone{
  final int id;
  String room='',category='Residential';
- bool dimensions=false;
+ bool dimensions=true;
  EquipmentRecord? model;
  int modelRevision=0;
  final fields={for(final e in {'name':'','area':'','length':'','width':'','lux':'','lumens':'3000','watts':'18','uf':'0.7','mf':'0.8'}.entries)e.key:TextEditingController(text:e.value)};
@@ -61,6 +61,8 @@ class _LightingDesignScreenState extends State<LightingDesignScreen>{
   final watts=r?.fold<double>(0,(s,z)=>s+(z['estimatedWattage'] as num).toDouble())??0;
   return Scaffold(appBar:AppBar(title:const Text('Lighting Design Tool')),body:SingleChildScrollView(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
    const Text('Design one or more rooms independently. Room type selects an editable planning illuminance, not a certified code minimum.'),
+   OutlinedButton.icon(onPressed:()=>setState((){zones.add(_LightingZone(nextId++));clear();}),icon:const Icon(Icons.add),label:const Text('Add another room')),
+   Text('${zones.length} room(s) in building schedule'),
    for(final z in zones)Card(key:ValueKey(z.id),child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     Text('Lighting zone ${zones.indexOf(z)+1}',style:Theme.of(context).textTheme.titleMedium),
     SpacePicker(onChanged:(category,room)=>setState((){z.category=category;z.room=room;z.fields['lux']!.text=illustrativeLux[room]?.toString()??'';clear();})),
@@ -73,6 +75,7 @@ class _LightingDesignScreenState extends State<LightingDesignScreen>{
     field(z,'lumens','Lumens per fitting','lm'),field(z,'watts','Watts per fitting','W'),
     field(z,'uf','Utilisation factor','0–1'),field(z,'mf','Maintenance factor','0–1'),
     const Text('Use actual luminaire photometry and maintenance assumptions; defaults are planning estimates.'),
+    OutlinedButton(onPressed:()=>setState((){final copy=_LightingZone(nextId++);copy.room=z.room;copy.category=z.category;copy.dimensions=z.dimensions;copy.model=z.model;for(final e in z.fields.entries){copy.fields[e.key]!.text=e.value.text;}copy.fields['name']!.text='${z.name} (copy)';zones.add(copy);clear();}),child:const Text('Duplicate room')),
     if(zones.length>1)TextButton(onPressed:()=>setState((){zones.remove(z);retired.add(z);clear();}),child:const Text('Remove lighting zone')),
    ]))),
    OutlinedButton(onPressed:()=>setState((){zones.add(_LightingZone(nextId++));clear();}),child:const Text('Add lighting room / zone')),
@@ -87,7 +90,7 @@ class _LightingDesignScreenState extends State<LightingDesignScreen>{
       ResultRow('Grid spacing','${fmt(z['lengthSpacingM'])} × ${fmt(z['widthSpacingM'])} m'),
      ]else ResultRow('Indicative spacing','${fmt(z['spacingMeters'])} m'),
     ],note:'Average lumen method only; check uniformity, glare, task plane, actual photometry and emergency lighting separately.'),
-    ResultCard(title:'Lighting schedule total',rows:[ResultRow('Total fittings','$count'),ResultRow('Total electrical input','${fmt(watts)} W')]),
+    ResultCard(title:'Lighting schedule total',rows:[ResultRow('Total floor area','${fmt(zones.fold<double>(0,(s,z)=>s+(z.dimensions?z.n('length')*z.n('width'):z.n('area'))))} m²'),ResultRow('Total fittings','$count'),ResultRow('Total electrical input','${fmt(watts)} W')]),
     OutlinedButton(onPressed:()=>showSaveCalculationDialog(context,calcType:'lighting',inputData:{'roomType':zones.length==1?zones.first.room:'','buildingCategory':zones.length==1?zones.first.category:'','zones':[for(final z in zones){'name':z.name,'dimensions':z.dimensions,for(final e in z.fields.entries)e.key:e.value.text}]},outputData:{'zones':r,'fittingsRequired':count,'estimatedWattage':watts,if(r.length==1)...r.first}),child:const Text('Save lighting schedule to project')),
    ],
   ])));
