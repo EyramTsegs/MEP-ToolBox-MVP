@@ -13,6 +13,7 @@ import 'generator_capacity_screen.dart';
 import 'ac_calculator_screen.dart';
 import 'lighting_design_screen.dart';
 import 'plumbing_sizing_screen.dart';
+import 'water_network_screen.dart';
 import 'boq_generator_screen.dart';
 
 class ToolEntry {
@@ -38,6 +39,7 @@ final toolCatalog=<ToolEntry>[
  ToolEntry('Electrical','Cable voltage drop','Trial conductor screening',Icons.cable,(_)=>const CableSizingScreen()),
  ToolEntry('Mechanical','Air conditioning','Preliminary cooling capacity',Icons.ac_unit,(_)=>const AcCalculatorScreen()),
  ToolEntry('Lighting','Indoor lighting','Lumen method',Icons.lightbulb_outline,(_)=>const LightingDesignScreen()),
+ ToolEntry('Plumbing','Water supply network','Automatic branched pipe sizing',Icons.account_tree,(_)=>const WaterNetworkScreen()),
  ToolEntry('Plumbing','Water supply pipe sizing','Fixture schedule, velocity and pressure',Icons.plumbing,(_)=>const PlumbingSizingScreen()),
  ToolEntry('BOQ','BOQ generator','Material schedule and exports',Icons.receipt_long,(_)=>const BoqGeneratorScreen()),
  ToolEntry('Electrical','Ohm’s law','DC / purely resistive circuit',Icons.calculate,(_)=>FieldCalculatorScreen(tool:FieldTool(
