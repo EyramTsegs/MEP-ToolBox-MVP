@@ -62,7 +62,7 @@ class _ElectricalLoadScreenState extends State<ElectricalLoadScreen>{
  Widget build(BuildContext context){
   final r=result;
   final outputs=r==null?<String,dynamic>{}:{'totalLoadKw':r.totalLoadKw,'totalLoadKva':r.totalLoadKva,'currentAmps':r.currentAmps,'phaseRecommendation':r.phaseRecommendation};
-  return Scaffold(appBar:AppBar(title:const Text('Electrical Load Calculator')),body:SingleChildScrollView(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+  return Scaffold(appBar:AppBar(title:const Text('Electrical Load Calculator')),body:SingleChildScrollView(padding:const EdgeInsets.all(16),child:Column(spacing:12,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
    OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ElectricalDesignScreen())),child:const Text('Detailed room, circuit and DB design')),
    DropdownButtonFormField<String>(initialValue:mode,isExpanded:true,decoration:const InputDecoration(labelText:'Load calculation method'),items:[for(final s in ['Known total','Room schedule','Grouped totals','Import project'])DropdownMenuItem(value:s,child:Text(s=='Room schedule'?'Entire building / multiple rooms':s))],onChanged:(v){if(v!=null)setState((){mode=v;selected=[];clear();});}),
    if(mode=='Known total')...[
