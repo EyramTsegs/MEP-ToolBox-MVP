@@ -17,9 +17,11 @@ class DesignSelections {
  static Map<String,double> tank(double people,double demand,double days,double reserve,double usablePercent,double tankSize){
   final r=FieldCalculators.storage(people,demand,days,reserve);
   final gross=r['litres']!/_fraction(usablePercent);
-  FieldCalculators.check(tankSize,positive:true);
-  final count=(gross/tankSize).ceilToDouble();
-  return FieldCalculators.result({...r,'gross':gross,'tankCount':count,'selectedTotal':count*tankSize});
+  FieldCalculators.check(tankSize);
+  const sizes=<double>[500,750,1000,1500,2000,2500,3000,5000,10000];
+  final selected=tankSize==0?(gross>sizes.last?sizes.last:_next(gross,sizes)):tankSize;
+  final count=(gross/selected).ceilToDouble();
+  return FieldCalculators.result({...r,'gross':gross,'tankSize':selected,'tankCount':count,'selectedTotal':count*selected});
  }
  static Map<String,double> transformer(double kw,double pf,double utilization,double reserve,double derating){
   FieldCalculators.check(reserve);
@@ -45,10 +47,11 @@ class DesignSelections {
  }
  static Map<String,double> duct(double flow,double velocity,double diameter){
   final r=FieldCalculators.duct(flow,velocity);
-  FieldCalculators.check(diameter,positive:true);
-  final actualArea=math.pi*math.pow(diameter/1000,2)/4;
-  final actualVelocity=flow/3600/actualArea;
+  FieldCalculators.check(diameter);
   final trial=_next(r['diameter']!,[80,100,125,150,160,180,200,224,250,280,315,355,400,450,500,560,630,710,800,900,1000,1120,1250,1400,1600]);
-  return FieldCalculators.result({...r,'trialDiameter':trial,'actualVelocity':actualVelocity,'velocityPass':actualVelocity<=velocity?1.0:0.0});
+  final selected=diameter==0?trial:diameter;
+  final actualArea=math.pi*math.pow(selected/1000,2)/4;
+  final actualVelocity=flow/3600/actualArea;
+  return FieldCalculators.result({...r,'trialDiameter':trial,'selectedDiameter':selected,'actualVelocity':actualVelocity,'velocityPass':actualVelocity<=velocity?1.0:0.0});
  }
 }

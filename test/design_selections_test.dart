@@ -1,6 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mep_toolbox/utils/design_selections.dart';
 void main(){
+ test('automatic equipment sizes do not need an entered supplier size',(){
+  final tank=DesignSelections.tank(5,150,2,10,80,0);
+  expect(tank['tankSize'],2500);
+  expect(tank['tankCount'],1);
+  final duct=DesignSelections.duct(1000,4,0);
+  expect(duct['selectedDiameter'],315);
+  expect(duct['velocityPass'],1);
+ });
  test('tank count accounts for unusable volume and reserve',(){
   final r=DesignSelections.tank(5,150,2,10,80,1000);
   expect(r['litres'],closeTo(1650,0.001));

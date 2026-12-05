@@ -32,8 +32,8 @@ List<double> engineeringPresets(String label,String unit) {
   if(label=='Lumens per fitting') return [400,800,1200,1500,2000,3000,4000];
   if(label=='Watts per fitting') return [5,7,9,12,15,18,24,36,48,60];
   if(label=='Water heater electrical input') return [1.5,2,3,4.5,6];
-  if(label=='Nominal capacity per tank') return [500,750,1000,1500,2000,2500,3000,5000,10000];
-  if(label=='Actual trial internal diameter') return [100,125,150,160,200,250,315,400,500,630,800,1000];
+  if(label=='Nominal capacity per tank (0 = auto)') return [500,750,1000,1500,2000,2500,3000,5000,10000];
+  if(label=='Actual trial internal diameter (0 = auto)') return [100,125,150,160,200,250,315,400,500,630,800,1000];
   if(label=='Demand per person') return [50,70,75,100,120,135,150,200];
   if(label=='Voltage' || label=='Nominal battery voltage') return label=='Voltage'?[12,24,48,110,230,400]:[12,24,48,96];
   if(label=='Input watts per fitting') return [5,7,9,12,15,18,24,36,48,60];
