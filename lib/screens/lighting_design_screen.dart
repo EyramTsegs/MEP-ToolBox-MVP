@@ -34,6 +34,9 @@ class _LightingZone{
 class _LightingDesignScreenState extends State<LightingDesignScreen>{
  final zones=[_LightingZone(1)],retired=<_LightingZone>[];
  int nextId=2;
+ int expandedId=1;
+ double area(_LightingZone z){final a=z.dimensions?z.n('length')*z.n('width'):z.n('area');return a.isFinite&&a>0?a:0;}
+ void addRoom(){setState((){final z=_LightingZone(nextId++);zones.add(z);expandedId=z.id;clear();});}
  List<Map<String,dynamic>>? results;
  String? error;
  @override
@@ -59,27 +62,30 @@ class _LightingDesignScreenState extends State<LightingDesignScreen>{
   final r=results;
   final count=r?.fold<int>(0,(s,z)=>s+(z['fittingsRequired'] as int))??0;
   final watts=r?.fold<double>(0,(s,z)=>s+(z['estimatedWattage'] as num).toDouble())??0;
-  return Scaffold(appBar:AppBar(title:const Text('Lighting Design Tool')),body:SingleChildScrollView(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-   const Text('Design one or more rooms independently. Room type selects an editable planning illuminance, not a certified code minimum.'),
-   OutlinedButton.icon(onPressed:()=>setState((){zones.add(_LightingZone(nextId++));clear();}),icon:const Icon(Icons.add),label:const Text('Add another room')),
-   Text('${zones.length} room(s) in building schedule'),
-   for(final z in zones)Card(key:ValueKey(z.id),child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    Text('Lighting zone ${zones.indexOf(z)+1}',style:Theme.of(context).textTheme.titleMedium),
+  return Scaffold(appBar:AppBar(title:const Text('Lighting Design'),actions:[IconButton(icon:const Icon(Icons.info_outline),onPressed:()=>showDialog<void>(context:context,builder:(context)=>AlertDialog(title:const Text('Lighting design'),content:const Text('Room type selects an editable planning illuminance, not a certified code minimum.'),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Close'))])))]),body:SingleChildScrollView(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   const Text('Calculate lighting requirements for your building.'),
+   const SizedBox(height:24),
+   Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(12)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('BUILDING OVERVIEW'),const SizedBox(height:12),Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Rooms'),Text('${zones.length}',style:Theme.of(context).textTheme.headlineSmall)])),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Floor area'),Text('${fmt(zones.fold<double>(0,(s,z)=>s+area(z)))} m²',style:Theme.of(context).textTheme.headlineSmall)]))])])),
+   const SizedBox(height:24),
+   Row(children:[Expanded(child:Text('Room schedule',style:Theme.of(context).textTheme.titleMedium)),TextButton.icon(onPressed:addRoom,icon:const Icon(Icons.add),label:const Text('Add another room'))]),
+   for(final z in zones)Card(key:ValueKey(z.id),child:Column(children:[ListTile(title:Text('${(zones.indexOf(z)+1).toString().padLeft(2,'0')} · ${z.name.isEmpty?'Room':z.name}'),subtitle:Text('${fmt(area(z))} m²'),trailing:Icon(expandedId==z.id?Icons.expand_less:Icons.expand_more),onTap:()=>setState(()=>expandedId=expandedId==z.id?0:z.id)),Offstage(offstage:expandedId!=z.id,child:Padding(padding:const EdgeInsets.all(16),child:Column(spacing:12,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     SpacePicker(onChanged:(category,room)=>setState((){z.category=category;z.room=room;z.fields['lux']!.text=illustrativeLux[room]?.toString()??'';clear();})),
     TextField(controller:z.fields['name'],decoration:const InputDecoration(labelText:'Room name / number (optional)'),onChanged:(_)=>setState(clear)),
     SwitchListTile(value:z.dimensions,title:const Text('Enter length and width for approximate grid'),onChanged:(v)=>setState((){z.dimensions=v;clear();})),
-    if(z.dimensions)...[field(z,'length','Room length','m'),field(z,'width','Room width','m')]else field(z,'area','Floor area','m²'),
+    if(z.dimensions)LayoutBuilder(builder:(context,c)=>c.maxWidth<260?Column(spacing:12,children:[field(z,'length','Length','m'),field(z,'width','Breadth','m')]):Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(child:field(z,'length','Length','m')),const SizedBox(width:12),Expanded(child:field(z,'width','Breadth','m'))]))else field(z,'area','Floor area','m²'),
+    Row(children:[const Expanded(child:Text('Calculated area')),Text('${fmt(area(z))} m²')]),
+    const Divider(),
     TextField(controller:z.fields['lux'],keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Target maintained illuminance (lux)'),onChanged:(_)=>setState(clear)),
     OutlinedButton(onPressed:()=>chooseModel(z),child:const Text('Choose manufacturer luminaire')),
     if(z.model!=null)Text('${z.model!.title} — ${z.model!.conditions}'),
     field(z,'lumens','Lumens per fitting','lm'),field(z,'watts','Watts per fitting','W'),
-    field(z,'uf','Utilisation factor','0–1'),field(z,'mf','Maintenance factor','0–1'),
-    const Text('Use actual luminaire photometry and maintenance assumptions; defaults are planning estimates.'),
-    OutlinedButton(onPressed:()=>setState((){final copy=_LightingZone(nextId++);copy.room=z.room;copy.category=z.category;copy.dimensions=z.dimensions;copy.model=z.model;for(final e in z.fields.entries){copy.fields[e.key]!.text=e.value.text;}copy.fields['name']!.text='${z.name} (copy)';zones.add(copy);clear();}),child:const Text('Duplicate room')),
+    ExpansionTile(tilePadding:EdgeInsets.zero,title:const Text('Advanced settings'),maintainState:true,children:[field(z,'uf','Utilisation factor','0–1'),const SizedBox(height:12),field(z,'mf','Maintenance factor','0–1'),
+    const Text('Use actual luminaire photometry and maintenance assumptions; defaults are planning estimates.')]),
+    OutlinedButton(onPressed:()=>setState((){final copy=_LightingZone(nextId++);copy.room=z.room;copy.category=z.category;copy.dimensions=z.dimensions;copy.model=z.model;for(final e in z.fields.entries){copy.fields[e.key]!.text=e.value.text;}copy.fields['name']!.text='${z.name} (copy)';zones.add(copy);expandedId=copy.id;clear();}),child:const Text('Duplicate room')),
     if(zones.length>1)TextButton(onPressed:()=>setState((){zones.remove(z);retired.add(z);clear();}),child:const Text('Remove lighting zone')),
-   ]))),
-   OutlinedButton(onPressed:()=>setState((){zones.add(_LightingZone(nextId++));clear();}),child:const Text('Add lighting room / zone')),
-   FilledButton(onPressed:calculate,child:const Text('Calculate')),
+   ])))])),
+   const SizedBox(height:24),
+   FilledButton(onPressed:calculate,child:const Text('Calculate building lighting')),
    if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
    if(r!=null)...[
     for(final z in r)ResultCard(title:z['room'].toString().isEmpty?'Lighting result':z['room'].toString(),rows:[
