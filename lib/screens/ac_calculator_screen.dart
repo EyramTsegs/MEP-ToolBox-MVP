@@ -73,10 +73,10 @@ class _AcCalculatorScreenState extends State<AcCalculatorScreen>{
   final cooling=r?.fold<double>(0,(s,z)=>s+(z['coolingLoadBtu'] as num).toDouble())??0;
   final completeInput=r!=null&&r.every((z)=>z['electricalInputKw'] is num);
   final electrical=completeInput?r.fold<double>(0,(s,z)=>s+(z['electricalInputKw'] as num).toDouble()):null;
-  return Scaffold(appBar:AppBar(title:const Text('Air Conditioning Calculator')),body:SingleChildScrollView(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+  return Scaffold(appBar:AppBar(title:const Text('Air Conditioning Calculator')),body:SingleChildScrollView(padding:const EdgeInsets.all(16),child:Column(spacing:12,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
    OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcEquipmentScheduleScreen())),icon:const Icon(Icons.list_alt),label:const Text('Building AC electrical / refrigerant schedule')),
    const Text('Calculate each cooled room independently. Use actual electrical input or rated COP for project load integration. Cooling capacity is not electrical power.'),
-   for(final z in zones)Card(key:ValueKey(z.id),child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   for(final z in zones)Card(key:ValueKey(z.id),child:Padding(padding:const EdgeInsets.all(16),child:Column(spacing:12,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     TextField(controller:z.fields['name'],decoration:const InputDecoration(labelText:'Cooling zone / room name'),onChanged:(_)=>setState(clear)),
     DropdownButtonFormField<String>(initialValue:z.mode,isExpanded:true,decoration:const InputDecoration(labelText:'Cooling calculation method'),items:[for(final m in ['Heat balance','Known load','Quick estimate'])DropdownMenuItem(value:m,child:Text(m))],onChanged:(v){if(v!=null)setState((){z.mode=v;clear();});}),
     if(z.mode=='Known load')field(z,'load','Cooling capacity','BTU/h'),
