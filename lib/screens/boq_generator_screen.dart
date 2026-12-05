@@ -146,7 +146,22 @@ class _BoqGeneratorScreenState extends State<BoqGeneratorScreen>{
         double qty(String key)=> (o[key] as num?)?.toDouble()??1;
         switch(c.type){
           case 'electrical':
-            added.add(EstimateLine('Circuit breaker - rating to verify','No.',1,0,0,'Check protection design.'));
+          case 'Automatic cable selection':
+            if(o['areaMm2'] is num&&o['breakerA'] is num){
+              added.add(EstimateLine('Trial circuit breaker ${o['breakerA']} A','No.',1,0,0,'Confirm fault protection and device specification.'));
+              final input=jsonDecode(c.inputJson) as Map<String,dynamic>;
+              final design=input['cableDesign'];
+              final length=design is Map?double.tryParse('${design['length']}'):null;
+              added.add(EstimateLine('Selected power cable ${o['areaMm2']} mm²','m',length??0,0,0,'Route length only; verify conductor count, material, insulation and installation.'));
+            }
+            break;
+          case 'Water supply network':
+            if(o['segments'] is List){for(final segment in o['segments'] as List){if(segment is Map&&segment['outsideDiameterMm'] is num&&segment['lengthM'] is num){
+              added.add(EstimateLine('Water pipe ${o['materialSeries']} ${segment['outsideDiameterMm']} mm OD — ${segment['name']}','m',(segment['lengthM'] as num).toDouble(),0,0,'Verify fittings, pressure class and route.'));
+            }}}
+            break;
+          case 'Generator capacity':
+            if(o['trialKva'] is num)added.add(EstimateLine('Trial generator ${o['trialKva']} kVA','No.',1,0,0,'Confirm manufacturer rating, starting duty and site derating.'));
             break;
           case 'cable':
             added.add(EstimateLine('Power cable - size and length to verify','m',0,0,0,'Trial conductor only.'));
