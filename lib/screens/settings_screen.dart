@@ -32,11 +32,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: AppColors.primaryBlue.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
@@ -59,11 +59,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 16),
           Card(child:ListTile(leading:const Icon(Icons.business),title:const Text('Company profile'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CompanyScreen())))),
-          const SizedBox(height:10),
+          const SizedBox(height:12),
           Card(child:ListTile(leading:const Icon(Icons.inventory_2),title:const Text('Equipment reference library'),subtitle:const Text('Store sourced manufacturer specifications'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const EquipmentLibraryScreen())))),
-          const SizedBox(height:10),
+          const SizedBox(height:12),
           Card(child:ListTile(leading:const Icon(Icons.backup),title:const Text('Backup & restore'),subtitle:const Text('Export or import your local project data'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const BackupScreen())))),
-          const SizedBox(height:10),
+          const SizedBox(height:12),
           const Card(
             child: ListTile(
               leading: Icon(Icons.wifi_off_outlined, color: AppColors.midGrey),
@@ -71,7 +71,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               subtitle: Text('All calculations and projects are stored locally on this device.'),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height:12),
           const Card(
             child: ListTile(
               leading: Icon(Icons.lock_open_outlined, color: AppColors.midGrey),
@@ -79,7 +79,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               subtitle: Text('This MVP works without sign-in. Login/cloud sync can be added later.'),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height:12),
           const Card(
             child: ListTile(
               leading: Icon(Icons.info_outline, color: AppColors.midGrey),
