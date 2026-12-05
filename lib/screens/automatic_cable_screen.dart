@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../models/equipment_record.dart';
+import '../utils/catalogue_matches.dart';
+import '../widgets/catalogue_candidates.dart';
 import '../utils/equipment_selection.dart';
 import '../utils/cable_reference.dart';
 import '../widgets/result_card.dart';
@@ -27,6 +30,7 @@ class _AutomaticCableFormState extends State<AutomaticCableForm>{
  bool terminals90=false,custom=false;
  Map<String,dynamic>? result,inputs;
  String? error;
+ EquipmentRecord? selectedBreaker;
  bool get buried=>method.startsWith('D');
  @override
  void initState(){super.initState();voltage=widget.initialVoltage;fields={
@@ -40,7 +44,7 @@ class _AutomaticCableFormState extends State<AutomaticCableForm>{
  };}
  @override
  void dispose(){for(final c in fields.values){c.dispose();}super.dispose();}
- void clear(){setState((){result=null;inputs=null;error=null;});}
+ void clear(){setState((){result=null;inputs=null;error=null;selectedBreaker=null;});}
  double read(String key)=>double.tryParse(fields[key]!.text.trim())??double.nan;
  double? optional(String key)=>fields[key]!.text.trim().isEmpty?null:read(key);
  Map<double,double> parseRatings(){
@@ -108,8 +112,9 @@ class _AutomaticCableFormState extends State<AutomaticCableForm>{
      ResultRow('Breaking capacity',r['breakingCapacityChecked']==true?'Entered rating passes':'Not checked'),
      ResultRow('Thermal withstand',r['thermalChecked']==true?'Entered energy passes':'Not checked'),
     ],note:'Ampacity, overload coordination and steady-state voltage drop checked. Confirm actual protective-device characteristics, earth-fault loop, disconnection, neutral/PE, inrush and governing code before installation.'),
+    if(voltage==230&&optional('fault')!=null)CatalogueCandidates(title:'Published breaker candidates',note:'Exact nominal rating and IEC 60898-1 Icn screen only. Confirm voltage rating, trip curve, device derating, protection/disconnection and let-through before use. The catalogue does not replace the entered breaker checks.',matches:(records)=>breakerMatches(records,nominalA:(r['breakerA'] as num).toDouble(),voltage:voltage,prospectiveKa:optional('fault')),selected:selectedBreaker,onSelected:(v)=>setState(()=>selectedBreaker=v)),
     Text(r['source'].toString()),const SelectableText(cableSourceUrl),const SelectableText(cableTwoSourceUrl),
-    OutlinedButton(onPressed:()=>showSaveCalculationDialog(context,calcType:widget.embedded?'electrical':'Automatic cable selection',inputData:{...widget.loadInputs,'cableDesign':inputs!},outputData:{...widget.loadOutputs,...r,'cableSize':'${r['areaMm2']} mm²','breakerSizeAmps':r['breakerA']}),child:const Text('Save to project')),
+    OutlinedButton(onPressed:()=>showSaveCalculationDialog(context,calcType:widget.embedded?'electrical':'Automatic cable selection',inputData:{...widget.loadInputs,'cableDesign':inputs!},outputData:{...widget.loadOutputs,...r,if(selectedBreaker!=null)'breakerCandidate':selectedBreaker!.toJson(),'cableSize':'${r['areaMm2']} mm²','breakerSizeAmps':r['breakerA']}),child:const Text('Save to project')),
    ],
   ]);
  }

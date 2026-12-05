@@ -4,6 +4,9 @@ import '../widgets/engineering_input.dart';
 import '../widgets/save_dialog.dart';
 import '../utils/duty_transfers.dart';
 import '../services/storage_service.dart';
+import '../models/equipment_record.dart';
+import '../utils/catalogue_matches.dart';
+import '../widgets/catalogue_candidates.dart';
 
 class FieldInput {
   final String key, label, unit, initial;
@@ -33,6 +36,7 @@ class _FieldCalculatorScreenState extends State<FieldCalculatorScreen> {
   late final Map<String,String> _units;
   String? _error;
   bool _importing=false;
+  EquipmentRecord? _selectedModel;
   final _sources=<String,Map<String,dynamic>>{};
   Future<void> _importDuty()async{
     setState(()=>_importing=true);
@@ -48,7 +52,7 @@ class _FieldCalculatorScreenState extends State<FieldCalculatorScreen> {
       ]));
       if(index==null||!mounted)return;
       final chosen=choices[index];
-      setState((){for(final entry in chosen.transfer.inputs.entries){final field=widget.tool.inputs.where((f)=>f.key==entry.key).firstOrNull;if(field==null)continue;_units[field.key]=field.unit;_controllers[field.key]!.text=entry.value.toString();_sources[field.key]={'recordId':chosen.record.id,'projectId':chosen.record.projectId,'scope':chosen.transfer.label,'value':entry.value,'unit':field.unit};}_result=null;_error=null;});
+      setState((){for(final entry in chosen.transfer.inputs.entries){final field=widget.tool.inputs.where((f)=>f.key==entry.key).firstOrNull;if(field==null)continue;_units[field.key]=field.unit;_controllers[field.key]!.text=entry.value.toString();_sources[field.key]={'recordId':chosen.record.id,'projectId':chosen.record.projectId,'scope':chosen.transfer.label,'value':entry.value,'unit':field.unit};}_result=null;_error=null;_selectedModel=null;});
     }catch(e){if(mounted)setState(()=>_error='Unable to load compatible saved calculation.');}
     finally{if(mounted)setState(()=>_importing=false);}
   }
@@ -104,10 +108,11 @@ class _FieldCalculatorScreenState extends State<FieldCalculatorScreen> {
               ResultCard(title:'Calculation results',rows:[
                 for(final o in tool.outputs) ResultRow(o.label,'${_result![o.key]!.toStringAsFixed(3)} ${o.unit}'),
               ],note:tool.note),
+              if(tool.title=='UPS battery energy')CatalogueCandidates(title:'Manufacturer UPS nameplate candidates',note:'230 V models, output capacity screening only. Manufacturer battery runtime, voltage configuration, surge and installation checks remain required.',matches:(records)=>upsMatches(records,minimumKva:_result!['upsKva']!,minimumKw:double.parse(_controllers['kw']!.text)*engineeringUnits('kW')[_units['kw']]!*(1+double.parse(_controllers['r']!.text)/100)/(double.parse(_controllers['l']!.text)/100)),selected:_selectedModel,onSelected:(v)=>setState(()=>_selectedModel=v)),
               const SizedBox(height:12),
               OutlinedButton.icon(onPressed:()=>showSaveCalculationDialog(context,
                 calcType:tool.title,inputData:{if(_sources.isNotEmpty)'sourceInputs':_sources,for(final f in tool.inputs)'${f.label} (${_units[f.key]})':double.parse(_controllers[f.key]!.text.trim())},
-                outputData:{'canonicalOutputs':_result!,for(final o in tool.outputs)'${o.label} (${o.unit})':_result![o.key],
+                outputData:{if(_selectedModel!=null)'manufacturerCandidate':_selectedModel!.toJson(),'canonicalOutputs':_result!,for(final o in tool.outputs)'${o.label} (${o.unit})':_result![o.key],
                   'Formula':tool.formula,'Assumptions':tool.note}),
                 icon:const Icon(Icons.save_outlined),label:const Text('Save to project')),
             ],

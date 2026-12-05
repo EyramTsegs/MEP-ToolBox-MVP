@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/models.dart';
+import '../models/equipment_record.dart';
+import '../utils/catalogue_matches.dart';
+import '../widgets/catalogue_candidates.dart';
 import '../utils/equipment_selection.dart';
 import '../utils/load_schedule.dart';
 import '../widgets/load_schedule_editor.dart';
@@ -15,7 +18,8 @@ class GeneratorCapacityScreen extends StatefulWidget{
  State<GeneratorCapacityScreen> createState()=>_GeneratorCapacityScreenState();
 }
 class _GeneratorCapacityScreenState extends State<GeneratorCapacityScreen>{
- String mode='Known total',unit='kW';
+ String mode='Known total',unit='kW',duty='prime';
+ EquipmentRecord? selectedModel;
  final controls={for(final e in {'load':'','pf':'0.8','ratedPf':'0.8','loading':'80','reserve':'0','site':'1','start':''}.entries)e.key:TextEditingController(text:e.value)};
  List<LoadRoom> rooms=[];
  int voltage=230;
@@ -24,7 +28,7 @@ class _GeneratorCapacityScreenState extends State<GeneratorCapacityScreen>{
  Map<String,dynamic>? result,inputs;
  @override
  void dispose(){for(final c in controls.values){c.dispose();}super.dispose();}
- void clear(){result=null;inputs=null;error=null;}
+ void clear(){result=null;inputs=null;error=null;selectedModel=null;}
  double read(String k)=>double.tryParse(controls[k]!.text.trim())??double.nan;
  void calculate(){
   setState(clear);
@@ -41,7 +45,7 @@ class _GeneratorCapacityScreenState extends State<GeneratorCapacityScreen>{
    final r=sizeGenerator(runningKw:kw,loadPf:read('pf'),ratedPf:read('ratedPf'),loadingPercent:read('loading'),reservePercent:read('reserve'),siteFactor:read('site'),extraStartingKva:read('start'));
    final trial=r['trialKva'] as double?;
    r['nominalOutputCurrentA']=trial==null?null:trial*1000/(voltage*(voltage==400?math.sqrt(3):1));
-   setState((){result=r;inputs={'mode':mode,'knownLoadUnit':unit,'runningKw':kw,'voltage':voltage,for(final e in controls.entries)e.key:e.value.text,if(mode=='Room schedule')'rooms':rooms.map((r)=>r.toJson()).toList(),if(mode=='Import project')'selectedLoads':selected.map((r)=>{'id':r.id,'label':r.label,'room':r.room,'kW':projectElectricalKw(r)}).toList()};});
+   setState((){result=r;inputs={'mode':mode,'knownLoadUnit':unit,'runningKw':kw,'voltage':voltage,'manufacturerDuty':duty,for(final e in controls.entries)e.key:e.value.text,if(mode=='Room schedule')'rooms':rooms.map((r)=>r.toJson()).toList(),if(mode=='Import project')'selectedLoads':selected.map((r)=>{'id':r.id,'label':r.label,'room':r.room,'kW':projectElectricalKw(r)}).toList()};});
   }on ArgumentError catch(e){setState(()=>error=e.message.toString());}
  }
  Widget number(String key,String label)=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:controls[key],keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label),onChanged:(_)=>setState(clear)));
@@ -59,6 +63,7 @@ class _GeneratorCapacityScreenState extends State<GeneratorCapacityScreen>{
    if(mode=='Import project')ProjectLoadPicker(onChanged:(v)=>setState((){selected=v;clear();})),
    const SizedBox(height:10),
    DropdownButtonFormField<int>(initialValue:voltage,isExpanded:true,decoration:const InputDecoration(labelText:'Generator supply'),items:const [DropdownMenuItem(value:230,child:Text('230 V single phase',overflow:TextOverflow.ellipsis)),DropdownMenuItem(value:400,child:Text('400 V balanced three phase',overflow:TextOverflow.ellipsis))],onChanged:(v){if(v!=null)setState((){voltage=v;clear();});}),
+   DropdownButtonFormField<String>(initialValue:duty,isExpanded:true,decoration:const InputDecoration(labelText:'Manufacturer duty rating'),items:const [DropdownMenuItem(value:'prime',child:Text('Prime')),DropdownMenuItem(value:'standby',child:Text('Standby'))],onChanged:(v){if(v!=null)setState((){duty=v;clear();});}),
    number('pf','Combined load power factor'),number('ratedPf','Generator rated power factor'),
    number('loading','Permitted continuous loading (%)'),number('reserve','Future load allowance (%)'),
    number('site','Manufacturer combined site derating factor (0–1)'),
@@ -74,7 +79,8 @@ class _GeneratorCapacityScreenState extends State<GeneratorCapacityScreen>{
      ResultRow('Trial rated power',r['trialKw']==null?'Outside catalogue':'${fmt(r['trialKw'])} kW'),
      if(r['nominalOutputCurrentA']!=null)ResultRow('Nominal output current','${fmt(r['nominalOutputCurrentA'])} A'),
     ],note:'Illustrative commercial rating, not manufacturer selection. Confirm transient voltage/frequency dip, load steps, phase balance, harmonics, standby/prime duty, fuel and site rating.'),
-    OutlinedButton(onPressed:()=>showSaveCalculationDialog(context,calcType:'Generator capacity',inputData:inputs!,outputData:r),child:const Text('Save to project')),
+    CatalogueCandidates(title:'Manufacturer nameplate candidates',note:'50 Hz ${duty} ratings. Matching kW and kVA only; verify the exact voltage/phase, site derating, permitted duty and transient response for the selected model.',matches:(records)=>generatorMatches(records,minimumKva:(r['minimumNominalKva'] as num).toDouble(),minimumKw:(r['designKw'] as num).toDouble()/(read('loading')/100*read('site')),duty:duty),selected:selectedModel,onSelected:(v)=>setState(()=>selectedModel=v)),
+    OutlinedButton(onPressed:()=>showSaveCalculationDialog(context,calcType:'Generator capacity',inputData:inputs!,outputData:{...r,if(selectedModel!=null)'manufacturerCandidate':selectedModel!.toJson(),if(selectedModel!=null)'manufacturerDuty':duty}),child:const Text('Save to project')),
    ],
   ]));
  }
