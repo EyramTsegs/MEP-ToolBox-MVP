@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services/storage_service.dart';
 import '../utils/equipment_selection.dart';
+import '../utils/load_schedule.dart';
+import '../widgets/load_schedule_editor.dart';
+import 'dart:math' as math;
 import '../widgets/result_card.dart';
 import '../widgets/save_dialog.dart';
 
@@ -14,9 +17,8 @@ class GeneratorCapacityScreen extends StatefulWidget{
 class _GeneratorCapacityScreenState extends State<GeneratorCapacityScreen>{
  String mode='Known total',unit='kW';
  final controls={for(final e in {'load':'','pf':'0.8','ratedPf':'0.8','loading':'80','reserve':'0','site':'1','start':''}.entries)e.key:TextEditingController(text:e.value)};
- final rooms=<Map<String,String>>[];
- final roomIds=<int>[];
- int nextId=0;
+ List<LoadRoom> rooms=[];
+ int voltage=230;
  List<Project> projects=[];
  List<CalculationRecord> records=[];
  Project? project;
@@ -45,31 +47,22 @@ class _GeneratorCapacityScreenState extends State<GeneratorCapacityScreen>{
   try{final v=(jsonDecode(r.outputJson) as Map)['totalLoadKw'];if(v is num&&v.isFinite&&v>=0)return v.toDouble();}catch(_){}
   return null;
  }
- void addRoom(){setState((){roomIds.add(nextId++);rooms.add({'name':'','lighting':'0','ac':'0','sockets':'0','other':'0'});clear();});}
- double roomKw(Map<String,String> room){
-  double total=0;
-  for(final k in ['lighting','ac','sockets','other']){
-   final n=double.tryParse(room[k]!.trim());
-   if(n==null||!n.isFinite||n<0)return double.nan;
-   total+=n;
-  }
-  return total/1000;
- }
  void calculate(){
   setState(clear);
   try{
    double kw=read('load');
    if(mode=='Known total'&&unit=='kVA')kw*=read('pf');
    if(mode=='Room schedule'){
-    if(rooms.isEmpty||rooms.any((r)=>r['name']!.trim().isEmpty))throw ArgumentError('Add and name each room or load group.');
-    kw=rooms.fold<double>(0,(sum,r)=>sum+roomKw(r));
+    kw=scheduleTotals(rooms,backupOnly:true)['totalKw'] as double;
    }
    if(mode=='Import project'){
     if(selected.isEmpty)throw ArgumentError('Select saved electrical loads.');
     kw=records.where((r)=>selected.contains(r.id)).fold<double>(0,(sum,r)=>sum+(savedKw(r)??double.nan));
    }
    final r=sizeGenerator(runningKw:kw,loadPf:read('pf'),ratedPf:read('ratedPf'),loadingPercent:read('loading'),reservePercent:read('reserve'),siteFactor:read('site'),extraStartingKva:read('start'));
-   setState((){result=r;inputs={'mode':mode,'knownLoadUnit':unit,'runningKw':kw,for(final e in controls.entries)e.key:e.value.text,if(mode=='Room schedule')'rooms':rooms.map((r)=>{...r,'totalKw':roomKw(r)}).toList(),if(mode=='Import project')'selectedLoads':records.where((r)=>selected.contains(r.id)).map((r)=>{'id':r.id,'label':r.label,'room':r.room,'kW':savedKw(r)}).toList()};});
+   final trial=r['trialKva'] as double?;
+   r['nominalOutputCurrentA']=trial==null?null:trial*1000/(voltage*(voltage==400?math.sqrt(3):1));
+   setState((){result=r;inputs={'mode':mode,'knownLoadUnit':unit,'runningKw':kw,'voltage':voltage,for(final e in controls.entries)e.key:e.value.text,if(mode=='Room schedule')'rooms':rooms.map((r)=>r.toJson()).toList(),if(mode=='Import project')'selectedLoads':records.where((r)=>selected.contains(r.id)).map((r)=>{'id':r.id,'label':r.label,'room':r.room,'kW':savedKw(r)}).toList()};});
   }on ArgumentError catch(e){setState(()=>error=e.message.toString());}
  }
  Widget number(String key,String label)=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:controls[key],keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label),onChanged:(_)=>setState(clear)));
@@ -83,17 +76,7 @@ class _GeneratorCapacityScreenState extends State<GeneratorCapacityScreen>{
     DropdownButtonFormField<String>(initialValue:unit,items:const [DropdownMenuItem(value:'kW',child:Text('kW')),DropdownMenuItem(value:'kVA',child:Text('kVA'))],onChanged:(v){if(v!=null)setState((){unit=v;controls['load']!.clear();clear();});}),
     number('load','Total simultaneous running load ($unit)'),
    ],
-   if(mode=='Room schedule')...[
-    const Text('Enter only loads operating simultaneously on the generator. AC means electrical input, not cooling capacity.'),
-    for(var i=0;i<rooms.length;i++)Card(key:ValueKey(roomIds[i]),child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
-     TextFormField(initialValue:rooms[i]['name'],decoration:const InputDecoration(labelText:'Room or load group'),onChanged:(v)=>setState((){rooms[i]['name']=v;clear();})),
-     for(final e in {'lighting':'Lighting (W)','ac':'AC electrical input (W)','sockets':'Socket equipment (W)','other':'Other equipment (W)'}.entries)
-      TextFormField(initialValue:rooms[i][e.key],decoration:InputDecoration(labelText:e.value),keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(v)=>setState((){rooms[i][e.key]=v;clear();})),
-     Text('Room running load: ${roomKw(rooms[i]).isFinite?fmt(roomKw(rooms[i])):'Invalid'} kW'),
-     TextButton(onPressed:()=>setState((){rooms.removeAt(i);roomIds.removeAt(i);clear();}),child:const Text('Remove room')),
-    ]))),
-    OutlinedButton(onPressed:addRoom,child:const Text('Add room / load group')),
-   ],
+   if(mode=='Room schedule')LoadScheduleEditor(rooms:rooms,backupOnly:true,onChanged:(v)=>setState((){rooms=v;clear();})),
    if(mode=='Import project')...[
     const Text('Select only non-overlapping electrical records. Do not count room totals and a building total together.'),
     if(busy)const LinearProgressIndicator(),
@@ -102,6 +85,7 @@ class _GeneratorCapacityScreenState extends State<GeneratorCapacityScreen>{
     for(final c in records)CheckboxListTile(value:selected.contains(c.id),title:Text(c.label.isEmpty?c.type:c.label),subtitle:Text('${c.room} — ${fmt(savedKw(c))} kW'),onChanged:savedKw(c)==null?null:(v)=>setState((){if(v==true){selected.add(c.id);}else{selected.remove(c.id);}clear();})),
    ],
    const SizedBox(height:10),
+   DropdownButtonFormField<int>(initialValue:voltage,decoration:const InputDecoration(labelText:'Generator supply'),items:const [DropdownMenuItem(value:230,child:Text('230 V single phase')),DropdownMenuItem(value:400,child:Text('400 V balanced three phase'))],onChanged:(v){if(v!=null)setState((){voltage=v;clear();});}),
    number('pf','Combined load power factor'),number('ratedPf','Generator rated power factor'),
    number('loading','Permitted continuous loading (%)'),number('reserve','Future load allowance (%)'),
    number('site','Manufacturer combined site derating factor (0–1)'),
@@ -115,6 +99,7 @@ class _GeneratorCapacityScreenState extends State<GeneratorCapacityScreen>{
      ResultRow('Continuous rating','${fmt(r['minimumContinuousKva'])} kVA'),ResultRow('Starting screen','${fmt(r['startingScreenKva'])} kVA'),
      ResultRow('Trial commercial rating',r['trialKva']==null?'Outside catalogue':'${fmt(r['trialKva'])} kVA'),
      ResultRow('Trial rated power',r['trialKw']==null?'Outside catalogue':'${fmt(r['trialKw'])} kW'),
+     if(r['nominalOutputCurrentA']!=null)ResultRow('Nominal output current','${fmt(r['nominalOutputCurrentA'])} A'),
     ],note:'Illustrative commercial rating, not manufacturer selection. Confirm transient voltage/frequency dip, load steps, phase balance, harmonics, standby/prime duty, fuel and site rating.'),
     OutlinedButton(onPressed:()=>showSaveCalculationDialog(context,calcType:'Generator capacity',inputData:inputs!,outputData:r),child:const Text('Save to project')),
    ],
