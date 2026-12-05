@@ -67,7 +67,7 @@ class EngineeringInput extends StatelessWidget {
     final units=engineeringUnits(unit);
     final factor=units[selectedUnit]!;
     final presets=engineeringPresets(label,unit);
-    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    return Column(spacing:8,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       if(label=='Cooling capacity' && unit=='BTU/h') PopupMenuButton<int>(
         tooltip:'Select nominal commercial AC HP class',
         onSelected:(b){controller.text=(b/factor).toStringAsPrecision(12);onChanged(controller.text);},
