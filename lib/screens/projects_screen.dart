@@ -44,8 +44,8 @@ class _ProjectsScreenState extends State<ProjectsScreen>{
   try{
    final result=await showFormDialog<Project>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
     title:Text(p==null?'New project':'Edit project'),
-    content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-      for(var i=0;i<ctrls.length;i++)Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:ctrls[i],
+    content:SingleChildScrollView(child:Column(spacing:12,mainAxisSize:MainAxisSize.min,children:[
+      for(var i=0;i<ctrls.length;i++)Padding(padding:const EdgeInsets.only(bottom:12),child:TextField(controller:ctrls[i],
         decoration:InputDecoration(labelText:['Project name','Client','Site location','Project reference','Notes'][i]))),
       DropdownButtonFormField<String>(initialValue:type,decoration:const InputDecoration(labelText:'Project type'),
         items:types.map((t)=>DropdownMenuItem(value:t,child:Text(t))).toList(),onChanged:(v)=>refresh(()=>type=v??type)),
@@ -156,7 +156,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen>{
   final matches=_records.where((c)=>[c.type,c.label,c.building,c.floor,c.room].join(' ').toLowerCase().contains(q)).toList();
   return Scaffold(appBar:AppBar(title:Text(p.name),actions:[IconButton(tooltip:'Share full calculation report',icon:const Icon(Icons.picture_as_pdf),onPressed:_busy||_records.isEmpty?null:_report)]),
    body:_busy?const Center(child:CircularProgressIndicator()):Column(children:[
-    Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    Padding(padding:const EdgeInsets.all(16),child:Column(spacing:12,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
      Text([p.client,p.location,p.reference].where((s)=>s.isNotEmpty).join(' • ')),
      if(p.notes.isNotEmpty)Text(p.notes),
      const SizedBox(height:8),
