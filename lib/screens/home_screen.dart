@@ -23,14 +23,22 @@ class HomeScreen extends StatelessWidget {
       onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ProjectsScreen())))),
     const SizedBox(height:24),Text('Engineering disciplines',style:Theme.of(context).textTheme.titleLarge),
     const SizedBox(height:12),
-    for(final c in categories.entries)...[
-      Card(child:ListTile(leading:CircleAvatar(child:Icon(c.value)),title:Text(c.key),
-        subtitle:Text('${toolCatalog.where((t)=>t.category==c.key).length} tools'),
-        trailing:const Icon(Icons.chevron_right),
-        onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ToolsScreen(initialCategory:c.key))))),
-      const SizedBox(height:8),
-    ],
-    const SizedBox(height:8),const Text('Preliminary estimates only. Verify final engineering designs and applicable requirements.'),
+    LayoutBuilder(builder:(context, constraints){
+      final columns=constraints.maxWidth>=720?4:constraints.maxWidth>=300?2:1;
+      final width=(constraints.maxWidth-(columns-1)*12)/columns;
+      return Wrap(spacing:12,runSpacing:12,children:[
+        for(final c in categories.entries)
+          SizedBox(width:width,child:Card(margin:EdgeInsets.zero,clipBehavior:Clip.antiAlias,
+            child:InkWell(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ToolsScreen(initialCategory:c.key))),
+              child:Padding(padding:const EdgeInsets.all(16),child:Column(
+                crossAxisAlignment:CrossAxisAlignment.start,spacing:8,children:[
+                  CircleAvatar(backgroundColor:AppColors.tileIconBg,foregroundColor:AppColors.primaryBlue,child:Icon(c.value)),
+                  Text(c.key,style:Theme.of(context).textTheme.titleMedium),
+                  Text('${toolCatalog.where((t)=>t.category==c.key).length} tools'),
+                ]))))),
+      ]);
+    }),
+    const SizedBox(height:24),const Text('Preliminary estimates only. Verify final engineering designs and applicable requirements.'),
    ])));
  }
 }
