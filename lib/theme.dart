@@ -10,6 +10,8 @@ class AppColors {
   static const Color warning = Color(0xFFFF7043);
   static const Color success = Color(0xFF43A047);
   static const Color cardBg = Colors.white;
+  static const Color tileBg = Color(0xFFDCE7EB);
+  static const Color tileIconBg = Color(0xFFC5D9E1);
 }
 
 class AppTheme {
@@ -35,9 +37,9 @@ class AppTheme {
         ),
       ),
       cardTheme: CardThemeData(
-        color: AppColors.cardBg,
+        color: AppColors.tileBg,
         elevation: 0,
-        shape: RoundedRectangleBorder(side: const BorderSide(color: Color(0xFFDCE3E7)), borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(side: const BorderSide(color: Color(0xFFC5D4DA)), borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.only(bottom: 12),
       ),
       inputDecorationTheme: InputDecorationTheme(
